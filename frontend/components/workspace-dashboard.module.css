@@ -1,0 +1,697 @@
+.shell {
+  min-height: 100vh;
+  display: grid;
+  grid-template-columns: 258px minmax(0, 1fr);
+  background: var(--background);
+  color: var(--foreground);
+}
+
+.sidebar {
+  position: sticky;
+  top: 0;
+  height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  padding: 26px 18px 20px;
+  overflow-y: auto;
+  border-right: 1px solid var(--border);
+  background: var(--sidebar);
+}
+
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 11px;
+  color: var(--foreground);
+  font-size: 1.55rem;
+  font-weight: 750;
+  letter-spacing: -0.075em;
+  text-decoration: none;
+}
+
+.desktopBrand {
+  margin: 0 7px 42px;
+}
+
+.brandMark {
+  color: var(--primary);
+  flex-shrink: 0;
+}
+
+.navigation {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.navLabel {
+  margin: 0 10px 8px;
+  color: var(--muted-foreground);
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.11em;
+  text-transform: uppercase;
+}
+
+.listNavLabel {
+  margin-top: 29px;
+}
+
+.navLink {
+  min-height: 43px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 11px;
+  border-radius: 10px;
+  color: var(--muted-foreground);
+  font-size: 0.9rem;
+  font-weight: 550;
+  text-decoration: none;
+  transition: background-color 150ms ease, color 150ms ease;
+}
+
+.navLink:hover {
+  background: var(--muted);
+  color: var(--foreground);
+}
+
+.navLink.active {
+  background: var(--sidebar-accent);
+  color: var(--sidebar-accent-foreground);
+  font-weight: 680;
+}
+
+.navText {
+  flex: 1;
+  min-width: 0;
+}
+
+.navCount {
+  min-width: 22px;
+  padding: 2px 5px;
+  border-radius: 7px;
+  background: var(--muted);
+  color: var(--muted-foreground);
+  font-size: 0.72rem;
+  text-align: center;
+}
+
+.dot {
+  width: 9px;
+  height: 9px;
+  display: inline-block;
+  flex-shrink: 0;
+  border-radius: 50%;
+}
+
+.dot.indigo, .progressTrack .indigo { background: #6556df; }
+.dot.teal, .progressTrack .teal { background: #16876f; }
+.dot.amber, .progressTrack .amber { background: #c17b2a; }
+
+.workspaceCard {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  margin-top: auto;
+  padding: 13px 10px;
+  border: 1px solid var(--border);
+  border-radius: 13px;
+  background: var(--background);
+}
+
+.workspaceIcon, .listIcon, .statIcon {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+}
+
+.workspaceIcon {
+  width: 38px;
+  height: 38px;
+  border-radius: 11px;
+  background: var(--secondary);
+  color: var(--secondary-foreground);
+}
+
+.workspaceCard strong, .workspaceCard span:not(.workspaceIcon) {
+  display: block;
+}
+
+.workspaceCard strong {
+  font-size: 0.85rem;
+  font-weight: 680;
+}
+
+.workspaceCard div span {
+  color: var(--muted-foreground);
+  font-size: 0.75rem;
+}
+
+.mainArea {
+  min-width: 0;
+}
+
+.topbar {
+  min-height: 68px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px clamp(24px, 3.7vw, 56px);
+  border-bottom: 1px solid var(--border);
+  background: var(--card);
+}
+
+.breadcrumb {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--muted-foreground);
+  font-size: 0.86rem;
+}
+
+.breadcrumb strong {
+  color: var(--foreground);
+  font-weight: 650;
+}
+
+.previewBadge, .sectionCount {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 6px 10px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  color: var(--muted-foreground);
+  font-size: 0.75rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.previewBadge span {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--primary);
+}
+
+.mainContent {
+  max-width: 1350px;
+  margin: 0 auto;
+  padding: clamp(28px, 4vw, 58px) clamp(24px, 3.7vw, 56px) 64px;
+}
+
+.heading {
+  margin-bottom: 28px;
+}
+
+.eyebrow {
+  margin: 0 0 9px;
+  color: var(--primary);
+  font-size: 0.71rem;
+  font-weight: 700;
+  letter-spacing: 0.13em;
+  text-transform: uppercase;
+}
+
+.heading h1 {
+  margin: 0;
+  font-size: clamp(2rem, 3.6vw, 3.15rem);
+  font-weight: 740;
+  line-height: 1.12;
+  letter-spacing: -0.065em;
+}
+
+.heading > p:last-child, .sectionHeader p, .cardDescription {
+  margin: 7px 0 0;
+  color: var(--muted-foreground);
+  font-size: 0.94rem;
+  line-height: 1.5;
+}
+
+.statsGrid, .listGrid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.statCard, .listCard, .taskPanel, .detailProgress, .emptyState {
+  border: 1px solid var(--border);
+  background: var(--card);
+  box-shadow: var(--shadow-card);
+}
+
+.statCard {
+  display: flex;
+  align-items: center;
+  gap: 15px;
+  padding: 20px;
+  border-radius: 17px;
+}
+
+.statIcon, .listIcon {
+  width: 46px;
+  height: 46px;
+  border-radius: 13px;
+}
+
+.statIcon.indigo, .listIcon.indigo { background: #eeecff; color: #5145d9; }
+.statIcon.teal, .listIcon.teal { background: #e1f5ed; color: #146b53; }
+.statIcon.amber, .listIcon.amber { background: #fff1da; color: #985a13; }
+
+.statLabel, .statValue {
+  margin: 0;
+}
+
+.statLabel {
+  color: var(--muted-foreground);
+  font-size: 0.82rem;
+  font-weight: 600;
+}
+
+.statValue {
+  margin-top: 1px;
+  color: var(--foreground);
+  font-size: 2rem;
+  font-weight: 720;
+  line-height: 1.15;
+  letter-spacing: -0.055em;
+}
+
+.section {
+  margin-top: 36px;
+}
+
+.sectionHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.sectionHeader h2 {
+  margin: 0;
+  font-size: clamp(1.35rem, 2vw, 1.75rem);
+  font-weight: 720;
+  line-height: 1.2;
+  letter-spacing: -0.05em;
+}
+
+.sectionHeader p {
+  margin-top: 3px;
+  font-size: 0.87rem;
+}
+
+.listCard {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  padding: 19px;
+  border-radius: 17px;
+  color: var(--foreground);
+  text-decoration: none;
+  transition: border-color 150ms ease, box-shadow 150ms ease, transform 150ms ease;
+}
+
+.listCard:hover {
+  transform: translateY(-2px);
+  border-color: var(--ring);
+  box-shadow: var(--shadow-preview);
+}
+
+.cardTop {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.cardArrow {
+  color: var(--muted-foreground);
+}
+
+.listCard h3 {
+  margin: 15px 0 0;
+  font-size: 1.08rem;
+  font-weight: 700;
+  line-height: 1.3;
+  letter-spacing: -0.035em;
+}
+
+.cardDescription {
+  margin: 3px 0 17px;
+  font-size: 0.8rem;
+}
+
+.progressGroup {
+  margin-top: auto;
+}
+
+.progressLabels {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  color: var(--muted-foreground);
+  font-size: 0.72rem;
+}
+
+.progressLabels strong {
+  color: var(--foreground);
+  font-weight: 650;
+}
+
+.progressTrack {
+  height: 7px;
+  margin-top: 8px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--muted);
+}
+
+.progressTrack span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+}
+
+.taskPanel {
+  margin: 0;
+  padding: 0 19px;
+  border-radius: 17px;
+  list-style: none;
+}
+
+.taskRow {
+  min-height: 59px;
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  padding: 11px 0;
+}
+
+.taskRow + .taskRow {
+  border-top: 1px solid var(--border);
+}
+
+.taskState {
+  width: 21px;
+  height: 21px;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  border: 1.5px solid var(--input);
+  border-radius: 7px;
+}
+
+.taskDone {
+  border-color: var(--success);
+  background: var(--success-soft);
+  color: var(--success);
+}
+
+.taskName {
+  flex: 1;
+  min-width: 0;
+  font-size: 0.9rem;
+  font-weight: 580;
+}
+
+.taskDone + .taskName {
+  color: var(--muted-foreground);
+  text-decoration: line-through;
+}
+
+.taskListName {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 8px;
+  border-radius: 999px;
+  background: var(--muted);
+  color: var(--muted-foreground);
+  font-size: 0.72rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.taskListName .dot {
+  width: 7px;
+  height: 7px;
+}
+
+.backLink {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  margin-bottom: 22px;
+  color: var(--primary);
+  font-size: 0.9rem;
+  font-weight: 650;
+  text-decoration: none;
+}
+
+.backLink:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.detailProgress {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  max-width: 560px;
+  padding: 18px;
+  border-radius: 17px;
+}
+
+.detailProgress .progressGroup {
+  flex: 1;
+  margin-top: 0;
+}
+
+.emptyState {
+  padding: 20px;
+  border-radius: 15px;
+  color: var(--muted-foreground);
+}
+
+.mobileBar, .menuButton {
+  display: none;
+}
+
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+@media (max-width: 1100px) {
+  .shell {
+    grid-template-columns: 225px minmax(0, 1fr);
+  }
+
+  .listGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .statCard {
+    gap: 10px;
+    padding: 15px;
+  }
+}
+
+@media (max-width: 760px) {
+  .shell {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .mobileBar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 12px 20px;
+    border-bottom: 1px solid var(--border);
+    background: var(--card);
+  }
+
+  .mobileBar .brand {
+    font-size: 1.35rem;
+  }
+
+  .menuButton {
+    width: 42px;
+    height: 42px;
+    display: grid;
+    place-items: center;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    background: var(--card);
+    color: var(--foreground);
+    cursor: pointer;
+  }
+
+  .sidebar {
+    position: static;
+    height: auto;
+    display: none;
+    padding: 16px 20px;
+    border-right: 0;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .sidebarOpen {
+    display: flex;
+  }
+
+  .desktopBrand {
+    display: none;
+  }
+
+  .listNavLabel {
+    margin-top: 15px;
+  }
+
+  .workspaceCard {
+    margin-top: 16px;
+  }
+
+  .topbar {
+    min-height: 49px;
+    padding: 8px 20px;
+  }
+
+  .mainContent {
+    padding: 27px 20px 45px;
+  }
+}
+
+@media (max-width: 540px) {
+  .statsGrid, .listGrid {
+    grid-template-columns: 1fr;
+    gap: 10px;
+  }
+
+  .statCard {
+    padding: 13px 15px;
+  }
+
+  .statValue {
+    font-size: 1.65rem;
+  }
+
+  .heading {
+    margin-bottom: 20px;
+  }
+
+  .section {
+    margin-top: 27px;
+  }
+
+  .taskPanel {
+    padding: 0 13px;
+  }
+
+  .taskRow {
+    flex-wrap: wrap;
+    gap: 7px 9px;
+  }
+
+  .taskListName {
+    margin-left: 30px;
+  }
+}
+
+.sectionActions, .detailActions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 9px;
+}
+
+.primaryButton, .secondaryButton, .deleteButton {
+  min-height: 40px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  padding: 8px 13px;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  font-size: 0.85rem;
+  font-weight: 650;
+  cursor: pointer;
+  transition: opacity 150ms ease;
+}
+
+.primaryButton {
+  background: var(--primary);
+  color: var(--primary-foreground);
+}
+
+.secondaryButton, .deleteButton {
+  border-color: var(--border);
+  background: var(--card);
+  color: var(--foreground);
+}
+
+.deleteButton { color: var(--destructive); }
+
+.primaryButton:hover, .secondaryButton:hover, .deleteButton:hover {
+  opacity: 0.82;
+}
+
+.detailActions { margin: -8px 0 18px; }
+.emptyState p { margin: 0 0 12px; }
+
+.navText {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.heading h1, .listCard h3 { overflow-wrap: anywhere; }
+
+.toast {
+  position: fixed;
+  right: 20px;
+  bottom: 20px;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  max-width: calc(100% - 40px);
+  padding: 12px 14px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--card);
+  color: var(--foreground);
+  box-shadow: var(--shadow-preview);
+  font-size: 0.88rem;
+  font-weight: 600;
+}
+
+.toast > svg { color: var(--success); flex-shrink: 0; }
+
+.toast button {
+  display: grid;
+  place-items: center;
+  min-width: 30px;
+  min-height: 30px;
+  border-radius: 7px;
+  color: var(--muted-foreground);
+  cursor: pointer;
+}
+
+.toast button:hover { background: var(--muted); }
+
+@media (max-width: 540px) {
+  .sectionHeader { align-items: flex-start; flex-wrap: wrap; }
+}
