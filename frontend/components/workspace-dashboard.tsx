@@ -4,7 +4,6 @@ import {
   ArrowLeft,
   ArrowUpRight,
   BriefcaseBusiness,
-  Check,
   ChevronRight,
   CircleCheck,
   Layers3,
@@ -23,6 +22,8 @@ import {
 import { useEffect, useRef, useState } from "react";
 import { TaskflowMark } from "@/components/taskflow-mark";
 import { ListDialog } from "@/components/list-dialog";
+import { TaskDialog } from "@/components/task-dialog";
+import { TaskRow, type TaskActions } from "@/components/task-row";
 import {
   getListProgress,
   previewLists,
@@ -89,26 +90,11 @@ function ListCard({ list }: { list: WorkspaceList }) {
   );
 }
 
-function TaskRow({ task, list }: { task: WorkspaceTask; list: WorkspaceList }) {
-  return (
-    <li className={styles.taskRow}>
-      <span
-        className={styles.taskState + (task.done ? " " + styles.taskDone : "")}
-        aria-hidden="true"
-      >
-        {task.done && <Check size={14} strokeWidth={3} />}
-      </span>
-      <span className={styles.taskName}>{task.text}</span>
-      <span className={styles.srOnly}>{task.done ? "Completed" : "Outstanding"}</span>
-      <span className={styles.taskListName}>
-        <span className={styles.dot + " " + styles[list.tone]} />
-        {list.name}
-      </span>
-    </li>
-  );
-}
-
-function Overview({ lists, onCreate }: { lists: WorkspaceList[]; onCreate: () => void }) {
+function Overview({ lists, onCreate, taskActions }: {
+  lists: WorkspaceList[];
+  onCreate: () => void;
+  taskActions: TaskActions;
+}) {
   const progress = lists.map(getListProgress);
   const outstanding = progress.reduce((sum, list) => sum + list.outstanding, 0);
   const completed = progress.reduce((sum, list) => sum + list.completed, 0);
@@ -183,7 +169,9 @@ function Overview({ lists, onCreate }: { lists: WorkspaceList[]; onCreate: () =>
         </div>
         {taskPreview.length ? (
           <ul className={styles.taskPanel}>
-            {taskPreview.map(({ task, list }) => <TaskRow task={task} list={list} key={task.id} />)}
+            {taskPreview.map(({ task, list }) => (
+              <TaskRow task={task} list={list} actions={taskActions} key={task.id} />
+            ))}
           </ul>
         ) : (
           <p className={styles.emptyState}>Tasks will appear here when lists contain tasks.</p>
@@ -193,10 +181,12 @@ function Overview({ lists, onCreate }: { lists: WorkspaceList[]; onCreate: () =>
   );
 }
 
-function ListDetails({ list, onRename, onDelete }: {
+function ListDetails({ list, onRename, onDelete, onAddTask, taskActions }: {
   list: WorkspaceList;
   onRename: () => void;
   onDelete: () => void;
+  onAddTask: () => void;
+  taskActions: TaskActions;
 }) {
   const { outstanding, total } = getListProgress(list);
   return (
@@ -227,10 +217,15 @@ function ListDetails({ list, onRename, onDelete }: {
             <h2 id="list-tasks-heading">Tasks</h2>
             <p>Tasks in this list.</p>
           </div>
+          <button className={styles.primaryButton} type="button" onClick={onAddTask}>
+            <Plus size={17} aria-hidden="true" /> Add task
+          </button>
         </div>
         {list.items.length ? (
           <ul className={styles.taskPanel}>
-            {list.items.map((task) => <TaskRow task={task} list={list} key={task.id} />)}
+            {list.items.map((task) => (
+              <TaskRow task={task} list={list} actions={taskActions} showListName={false} key={task.id} />
+            ))}
           </ul>
         ) : (
           <p className={styles.emptyState}>This list has no tasks yet.</p>
@@ -239,6 +234,10 @@ function ListDetails({ list, onRename, onDelete }: {
     </>
   );
 }
+
+type TaskDialogState =
+  | { mode: "create"; listId: string }
+  | { mode: "edit" | "delete"; listId: string; taskId: string };
 
 type ListDialogState =
   | { mode: "create" }
@@ -249,13 +248,66 @@ export function WorkspaceDashboard() {
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [menuOpen, setMenuOpen] = useState(false);
   const [dialog, setDialog] = useState<ListDialogState | null>(null);
+  const [taskDialog, setTaskDialog] = useState<TaskDialogState | null>(null);
   const [notice, setNotice] = useState<{ message: string } | null>(null);
   const menuButton = useRef<HTMLButtonElement>(null);
   const nextListId = useRef(1);
+  const nextTaskId = useRef(1);
   const selectedList = lists.find((list) => list.id === selectedId);
   const dialogList = dialog && dialog.mode !== "create"
     ? lists.find((list) => list.id === dialog.listId)
     : undefined;
+  const taskDialogList = taskDialog ? lists.find((list) => list.id === taskDialog.listId) : undefined;
+  const taskDialogTask = taskDialog && taskDialog.mode !== "create"
+    ? taskDialogList?.items.find((task) => task.id === taskDialog.taskId)
+    : undefined;
+
+  function updateTaskItems(listId: string, update: (items: WorkspaceTask[]) => WorkspaceTask[]) {
+    setLists((current) => current.map((list) =>
+      list.id === listId ? { ...list, items: update(list.items) } : list
+    ));
+  }
+
+  const taskActions: TaskActions = {
+    onToggle(listId, taskId) {
+      const task = lists.find((list) => list.id === listId)?.items.find((item) => item.id === taskId);
+      if (!task) return;
+      updateTaskItems(listId, (items) => items.map((item) =>
+        item.id === taskId ? { ...item, done: !item.done } : item
+      ));
+      setNotice({ message: task.done ? "Task marked outstanding." : "Task marked complete." });
+    },
+    onEdit(listId, taskId) {
+      setTaskDialog({ mode: "edit", listId, taskId });
+    },
+    onDelete(listId, taskId) {
+      setTaskDialog({ mode: "delete", listId, taskId });
+    },
+  };
+
+  function saveTask(text: string) {
+    if (!taskDialog || taskDialog.mode === "delete") return;
+    if (taskDialog.mode === "create") {
+      const task: WorkspaceTask = { id: "task-" + nextTaskId.current++, text, done: false };
+      updateTaskItems(taskDialog.listId, (items) => [...items, task]);
+      setNotice({ message: "Task added." });
+    } else {
+      const taskId = taskDialog.taskId;
+      updateTaskItems(taskDialog.listId, (items) => items.map((item) =>
+        item.id === taskId ? { ...item, text } : item
+      ));
+      setNotice({ message: "Task updated." });
+    }
+    setTaskDialog(null);
+  }
+
+  function deleteTask() {
+    if (!taskDialog || taskDialog.mode !== "delete") return;
+    const taskId = taskDialog.taskId;
+    updateTaskItems(taskDialog.listId, (items) => items.filter((item) => item.id !== taskId));
+    setTaskDialog(null);
+    setNotice({ message: "Task deleted." });
+  }
 
   function saveList(name: string) {
     if (!dialog || dialog.mode === "delete") return;
@@ -405,9 +457,11 @@ export function WorkspaceDashboard() {
               list={selectedList}
               onRename={() => setDialog({ mode: "rename", listId: selectedList.id })}
               onDelete={() => setDialog({ mode: "delete", listId: selectedList.id })}
+              onAddTask={() => setTaskDialog({ mode: "create", listId: selectedList.id })}
+              taskActions={taskActions}
             />
           ) : (
-            <Overview lists={lists} onCreate={() => setDialog({ mode: "create" })} />
+            <Overview lists={lists} onCreate={() => setDialog({ mode: "create" })} taskActions={taskActions} />
           )}
         </main>
       </div>
@@ -418,6 +472,16 @@ export function WorkspaceDashboard() {
           onClose={() => setDialog(null)}
           onSave={saveList}
           onDelete={deleteList}
+        />
+      )}
+      {taskDialog && taskDialogList && (taskDialog.mode === "create" || taskDialogTask) && (
+        <TaskDialog
+          mode={taskDialog.mode}
+          task={taskDialogTask}
+          listName={taskDialogList.name}
+          onClose={() => setTaskDialog(null)}
+          onSave={saveTask}
+          onDelete={deleteTask}
         />
       )}
       {notice && (
