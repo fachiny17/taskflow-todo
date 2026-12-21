@@ -1,68 +1,141 @@
-import Image from "next/image";
+import { ArrowRight, Check, ListTodo } from "lucide-react";
+import { TaskflowMark } from "@/components/taskflow-mark";
+import styles from "./page.module.css";
+
+const previewTasks = [
+  { title: "Finalize project brief", category: "Planning", complete: true },
+  { title: "Review onboarding flow", category: "Design", complete: false },
+  { title: "Prepare launch assets", category: "Marketing", complete: false },
+];
 
 export default function Home() {
   return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert h-5 w-[100px]"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the{" "}
-            <code className="rounded bg-black/[.06] px-1.5 py-0.5 font-mono text-[0.9em] dark:bg-white/[.08]">
-              page.tsx
-            </code>{" "}
-            file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
+    <div className={styles.page}>
+      <header className={styles.header}>
+        <div className={styles.headerInner}>
+          <div className={styles.brand}>
+            <TaskflowMark className={styles.brandMark} />
+            <span>Taskflow</span>
+          </div>
+          <span className={styles.previewBadge}>
+            <span className={styles.badgeDot} />
+            Design preview
+          </span>
         </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert h-[14px] w-4"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={14}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
-        </div>
+      </header>
+
+      <main className={styles.content}>
+        <section className={styles.hero} aria-labelledby="hero-title">
+          <div className={styles.heroCopy}>
+            <p className={styles.eyebrow}>
+              <span className={styles.eyebrowLine} />
+              Team task management
+            </p>
+            <h1 id="hero-title" className={styles.title}>
+              Work together,
+              <span>with clarity.</span>
+            </h1>
+            <p className={styles.intro}>
+              Taskflow brings your team’s lists and tasks into one focused
+              workspace, so everyone knows what’s next.
+            </p>
+            <div className={styles.actions}>
+              <a className={styles.primaryAction} href="#workspace-preview">
+                View workspace preview <ArrowRight size={18} aria-hidden="true" />
+              </a>
+              <a className={styles.textAction} href="#design-system">
+                Explore design system
+              </a>
+            </div>
+          </div>
+
+          <figure className={styles.preview} id="workspace-preview">
+            <figcaption className={styles.previewCaption}>
+              <span className={styles.captionDot} />
+              Workspace preview
+            </figcaption>
+            <div className={styles.board}>
+              <div className={styles.boardHeader}>
+                <div className={styles.boardIcon}>
+                  <ListTodo size={22} aria-hidden="true" />
+                </div>
+                <div>
+                  <h2>Launch checklist</h2>
+                  <p>Shared task list</p>
+                </div>
+              </div>
+              <ul className={styles.taskList}>
+                {previewTasks.map((task) => (
+                  <li className={styles.task} key={task.title}>
+                    <span
+                      className={task.complete ? styles.checked : styles.unchecked}
+                      aria-hidden="true"
+                    >
+                      {task.complete && <Check size={14} strokeWidth={3} />}
+                    </span>
+                    <span className={styles.taskTitle}>
+                      {task.complete && <span className={styles.srOnly}>Completed: </span>}
+                      <span className={task.complete ? styles.completed : undefined}>
+                        {task.title}
+                      </span>
+                    </span>
+                    <span className={styles.category}>{task.category}</span>
+                  </li>
+                ))}
+              </ul>
+              <div className={styles.progress}>
+                <div className={styles.progressLabel}>
+                  <span>Progress</span>
+                  <strong>1 of 3 complete</strong>
+                </div>
+                <div
+                  className={styles.progressTrack}
+                  role="progressbar"
+                  aria-label="Example list progress"
+                  aria-valuenow={1}
+                  aria-valuemin={0}
+                  aria-valuemax={3}
+                >
+                  <span />
+                </div>
+              </div>
+            </div>
+          </figure>
+        </section>
+
+        <section className={styles.foundation} id="design-system" aria-labelledby="foundation-title">
+          <div className={styles.sectionHeading}>
+            <p className={styles.eyebrow}>
+              <span className={styles.eyebrowLine} />
+              Design system
+            </p>
+            <h2 id="foundation-title">The Taskflow foundation</h2>
+            <p>A consistent palette and type scale for every workspace view.</p>
+          </div>
+          <div className={styles.foundationGrid}>
+            <article className={styles.foundationCard}>
+              <div className={styles.swatches} aria-hidden="true">
+                <span className={styles.swatchPrimary} />
+                <span className={styles.swatchInk} />
+                <span className={styles.swatchSoft} />
+              </div>
+              <h3>Color palette</h3>
+              <p>Indigo accents, deep ink, and soft neutral surfaces.</p>
+            </article>
+            <article className={styles.foundationCard}>
+              <div className={styles.typeSample} aria-hidden="true">Aa</div>
+              <h3>Typography</h3>
+              <p>Geist gives headings and everyday text a clear rhythm.</p>
+            </article>
+            <article className={styles.foundationCard}>
+              <div className={styles.surfaceSample} aria-hidden="true">
+                <span />
+              </div>
+              <h3>Surfaces</h3>
+              <p>Rounded cards, subtle borders, and restrained shadows.</p>
+            </article>
+          </div>
+        </section>
       </main>
     </div>
   );
