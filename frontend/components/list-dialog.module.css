@@ -1,0 +1,106 @@
+.dialog {
+  position: fixed;
+  inset: 0;
+  width: min(480px, calc(100% - 32px));
+  max-height: calc(100dvh - 32px);
+  margin: auto;
+  padding: 26px;
+  overflow: auto;
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  background: var(--card);
+  color: var(--foreground);
+  box-shadow: var(--shadow-preview);
+}
+
+.dialog::backdrop {
+  background: rgb(25 28 50 / 45%);
+}
+
+.dialog h2 {
+  margin: 0;
+  font-size: 1.55rem;
+  font-weight: 720;
+  line-height: 1.2;
+  letter-spacing: -0.045em;
+}
+
+.description {
+  margin: 8px 0 0;
+  color: var(--muted-foreground);
+  font-size: 0.93rem;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+
+.field {
+  display: grid;
+  gap: 7px;
+  margin-top: 22px;
+}
+
+.field label {
+  font-size: 0.85rem;
+  font-weight: 650;
+}
+
+.field input {
+  width: 100%;
+  min-height: 44px;
+  padding: 10px 12px;
+  border: 1px solid var(--input);
+  border-radius: 10px;
+  background: var(--background);
+  color: var(--foreground);
+}
+
+.field input[aria-invalid="true"] {
+  border-color: var(--destructive);
+}
+
+.error {
+  margin: 0;
+  color: var(--destructive);
+  font-size: 0.8rem;
+}
+
+.actions {
+  display: flex;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 25px;
+}
+
+.actions button {
+  min-height: 42px;
+  padding: 9px 15px;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  font-size: 0.88rem;
+  font-weight: 650;
+  cursor: pointer;
+  transition: opacity 150ms ease;
+}
+
+.actions button:hover { opacity: 0.85; }
+
+.actions .cancel {
+  border-color: var(--border);
+  background: var(--card);
+  color: var(--foreground);
+}
+
+.primary {
+  background: var(--primary);
+  color: var(--primary-foreground);
+}
+
+.danger {
+  background: var(--destructive);
+  color: white;
+}
+
+@media (max-width: 480px) {
+  .dialog { padding: 20px; }
+}

@@ -12,13 +12,17 @@ import {
   ListTodo,
   Menu,
   Palette,
+  Pencil,
+  Plus,
   Rocket,
+  Trash2,
   UsersRound,
   X,
   type LucideIcon,
 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { TaskflowMark } from "@/components/taskflow-mark";
+import { ListDialog } from "@/components/list-dialog";
 import {
   getListProgress,
   previewLists,
@@ -104,18 +108,18 @@ function TaskRow({ task, list }: { task: WorkspaceTask; list: WorkspaceList }) {
   );
 }
 
-function Overview() {
-  const progress = previewLists.map(getListProgress);
+function Overview({ lists, onCreate }: { lists: WorkspaceList[]; onCreate: () => void }) {
+  const progress = lists.map(getListProgress);
   const outstanding = progress.reduce((sum, list) => sum + list.outstanding, 0);
   const completed = progress.reduce((sum, list) => sum + list.completed, 0);
   const stats = [
     { label: "Outstanding tasks", value: outstanding, icon: ListTodo, tone: "indigo" },
     { label: "Completed tasks", value: completed, icon: CircleCheck, tone: "teal" },
-    { label: "Task lists", value: previewLists.length, icon: Layers3, tone: "amber" },
+    { label: "Task lists", value: lists.length, icon: Layers3, tone: "amber" },
   ] as const;
   const taskPreview = Array.from(
-    { length: Math.max(0, ...previewLists.map((list) => list.items.length)) },
-    (_, index) => previewLists.flatMap((list) => {
+    { length: Math.max(0, ...lists.map((list) => list.items.length)) },
+    (_, index) => lists.flatMap((list) => {
       const task = list.items[index];
       return task ? [{ task, list }] : [];
     }),
@@ -149,11 +153,25 @@ function Overview() {
             <h2 id="lists-heading">Task lists</h2>
             <p>Choose a list to view its tasks.</p>
           </div>
-          <span className={styles.sectionCount}>{previewLists.length} lists</span>
+          <div className={styles.sectionActions}>
+            <span className={styles.sectionCount}>{lists.length} {lists.length === 1 ? "list" : "lists"}</span>
+            <button className={styles.primaryButton} type="button" onClick={onCreate}>
+              <Plus size={17} aria-hidden="true" /> New list
+            </button>
+          </div>
         </div>
-        <div className={styles.listGrid}>
-          {previewLists.map((list) => <ListCard list={list} key={list.id} />)}
-        </div>
+        {lists.length ? (
+          <div className={styles.listGrid}>
+            {lists.map((list) => <ListCard list={list} key={list.id} />)}
+          </div>
+        ) : (
+          <div className={styles.emptyState}>
+            <p>No lists yet. Create a list to start organizing tasks.</p>
+            <button className={styles.secondaryButton} type="button" onClick={onCreate}>
+              <Plus size={16} aria-hidden="true" /> Create your first list
+            </button>
+          </div>
+        )}
       </section>
 
       <section className={styles.section} aria-labelledby="tasks-heading">
@@ -163,15 +181,23 @@ function Overview() {
             <p>A selection of tasks across your lists.</p>
           </div>
         </div>
-        <ul className={styles.taskPanel}>
-          {taskPreview.map(({ task, list }) => <TaskRow task={task} list={list} key={task.id} />)}
-        </ul>
+        {taskPreview.length ? (
+          <ul className={styles.taskPanel}>
+            {taskPreview.map(({ task, list }) => <TaskRow task={task} list={list} key={task.id} />)}
+          </ul>
+        ) : (
+          <p className={styles.emptyState}>Tasks will appear here when lists contain tasks.</p>
+        )}
       </section>
     </>
   );
 }
 
-function ListDetails({ list }: { list: WorkspaceList }) {
+function ListDetails({ list, onRename, onDelete }: {
+  list: WorkspaceList;
+  onRename: () => void;
+  onDelete: () => void;
+}) {
   const { outstanding, total } = getListProgress(list);
   return (
     <>
@@ -182,6 +208,14 @@ function ListDetails({ list }: { list: WorkspaceList }) {
         <p className={styles.eyebrow}>Task list</p>
         <h1>{list.name}</h1>
         <p>{outstanding} outstanding · {total} total tasks</p>
+      </div>
+      <div className={styles.detailActions}>
+        <button className={styles.secondaryButton} type="button" onClick={onRename}>
+          <Pencil size={16} aria-hidden="true" /> Rename
+        </button>
+        <button className={styles.deleteButton} type="button" onClick={onDelete}>
+          <Trash2 size={16} aria-hidden="true" /> Delete
+        </button>
       </div>
       <div className={styles.detailProgress}>
         <ListIcon list={list} />
@@ -206,17 +240,71 @@ function ListDetails({ list }: { list: WorkspaceList }) {
   );
 }
 
+type ListDialogState =
+  | { mode: "create" }
+  | { mode: "rename" | "delete"; listId: string };
+
 export function WorkspaceDashboard() {
+  const [lists, setLists] = useState(previewLists);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [menuOpen, setMenuOpen] = useState(false);
+  const [dialog, setDialog] = useState<ListDialogState | null>(null);
+  const [notice, setNotice] = useState<{ message: string } | null>(null);
   const menuButton = useRef<HTMLButtonElement>(null);
-  const selectedList = previewLists.find((list) => list.id === selectedId);
+  const nextListId = useRef(1);
+  const selectedList = lists.find((list) => list.id === selectedId);
+  const dialogList = dialog && dialog.mode !== "create"
+    ? lists.find((list) => list.id === dialog.listId)
+    : undefined;
+
+  function saveList(name: string) {
+    if (!dialog || dialog.mode === "delete") return;
+    if (dialog.mode === "create") {
+      const id = "custom-" + nextListId.current++;
+      const tones = ["indigo", "teal", "amber"] as const;
+      const list: WorkspaceList = { id, name, tone: tones[lists.length % tones.length], items: [] };
+      setLists((current) => [...current, list]);
+      setSelectedId(id);
+      window.location.hash = listHref(id);
+      setNotice({ message: "List created." });
+    } else {
+      const id = dialog.listId;
+      setLists((current) => current.map((list) => list.id === id ? { ...list, name } : list));
+      setNotice({ message: "List renamed." });
+    }
+    setDialog(null);
+  }
+
+  function deleteList() {
+    if (!dialog || dialog.mode !== "delete") return;
+    const id = dialog.listId;
+    setLists((current) => current.filter((list) => list.id !== id));
+    if (selectedId === id) {
+      setSelectedId(null);
+      window.location.hash = "overview";
+    }
+    setDialog(null);
+    setNotice({ message: "List deleted." });
+  }
+
+  useEffect(() => {
+    if (!notice) return;
+    const timer = window.setTimeout(() => setNotice(null), 4000);
+    return () => window.clearTimeout(timer);
+  }, [notice]);
 
   useEffect(() => {
     function syncLocation() {
       const hash = window.location.hash;
-      const list = previewLists.find((entry) => listHref(entry.id) === hash);
-      setSelectedId(list?.id ?? null);
+      let id: string | null = null;
+      if (hash.startsWith("#list/")) {
+        try {
+          id = decodeURIComponent(hash.slice(6));
+        } catch {
+          id = null;
+        }
+      }
+      setSelectedId(id);
       setMenuOpen(false);
       window.scrollTo({ top: 0, behavior: "auto" });
     }
@@ -278,7 +366,7 @@ export function WorkspaceDashboard() {
             Overview
           </a>
           <p className={styles.navLabel + " " + styles.listNavLabel}>Your lists</p>
-          {previewLists.map((list) => (
+          {lists.map((list) => (
             <a
               key={list.id}
               className={styles.navLink + (selectedId === list.id ? " " + styles.active : "")}
@@ -297,7 +385,7 @@ export function WorkspaceDashboard() {
           <span className={styles.workspaceIcon} aria-hidden="true"><UsersRound size={20} /></span>
           <div>
             <strong>Sample workspace</strong>
-            <span>Preview data</span>
+            <span>Resets on refresh</span>
           </div>
         </div>
       </aside>
@@ -312,9 +400,35 @@ export function WorkspaceDashboard() {
           <span className={styles.previewBadge}><span /> Sample data</span>
         </header>
         <main className={styles.mainContent}>
-          {selectedList ? <ListDetails list={selectedList} /> : <Overview />}
+          {selectedList ? (
+            <ListDetails
+              list={selectedList}
+              onRename={() => setDialog({ mode: "rename", listId: selectedList.id })}
+              onDelete={() => setDialog({ mode: "delete", listId: selectedList.id })}
+            />
+          ) : (
+            <Overview lists={lists} onCreate={() => setDialog({ mode: "create" })} />
+          )}
         </main>
       </div>
+      {dialog && (dialog.mode === "create" || dialogList) && (
+        <ListDialog
+          mode={dialog.mode}
+          list={dialogList}
+          onClose={() => setDialog(null)}
+          onSave={saveList}
+          onDelete={deleteList}
+        />
+      )}
+      {notice && (
+        <div className={styles.toast} role="status">
+          <CircleCheck size={19} aria-hidden="true" />
+          <span>{notice.message}</span>
+          <button type="button" aria-label="Dismiss notification" onClick={() => setNotice(null)}>
+            <X size={17} />
+          </button>
+        </div>
+      )}
     </div>
   );
 }

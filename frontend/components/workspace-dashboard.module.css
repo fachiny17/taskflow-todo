@@ -608,3 +608,90 @@
     margin-left: 30px;
   }
 }
+
+.sectionActions, .detailActions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 9px;
+}
+
+.primaryButton, .secondaryButton, .deleteButton {
+  min-height: 40px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  padding: 8px 13px;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  font-size: 0.85rem;
+  font-weight: 650;
+  cursor: pointer;
+  transition: opacity 150ms ease;
+}
+
+.primaryButton {
+  background: var(--primary);
+  color: var(--primary-foreground);
+}
+
+.secondaryButton, .deleteButton {
+  border-color: var(--border);
+  background: var(--card);
+  color: var(--foreground);
+}
+
+.deleteButton { color: var(--destructive); }
+
+.primaryButton:hover, .secondaryButton:hover, .deleteButton:hover {
+  opacity: 0.82;
+}
+
+.detailActions { margin: -8px 0 18px; }
+.emptyState p { margin: 0 0 12px; }
+
+.navText {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.heading h1, .listCard h3 { overflow-wrap: anywhere; }
+
+.toast {
+  position: fixed;
+  right: 20px;
+  bottom: 20px;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  max-width: calc(100% - 40px);
+  padding: 12px 14px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--card);
+  color: var(--foreground);
+  box-shadow: var(--shadow-preview);
+  font-size: 0.88rem;
+  font-weight: 600;
+}
+
+.toast > svg { color: var(--success); flex-shrink: 0; }
+
+.toast button {
+  display: grid;
+  place-items: center;
+  min-width: 30px;
+  min-height: 30px;
+  border-radius: 7px;
+  color: var(--muted-foreground);
+  cursor: pointer;
+}
+
+.toast button:hover { background: var(--muted); }
+
+@media (max-width: 540px) {
+  .sectionHeader { align-items: flex-start; flex-wrap: wrap; }
+}
