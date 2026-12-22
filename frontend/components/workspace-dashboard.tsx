@@ -19,7 +19,8 @@ import {
   X,
   type LucideIcon,
 } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { FeedbackToast, type FeedbackNotice } from "@/components/feedback-toast";
 import { TaskflowMark } from "@/components/taskflow-mark";
 import { ListDialog } from "@/components/list-dialog";
 import { TaskDialog } from "@/components/task-dialog";
@@ -189,6 +190,7 @@ function ListDetails({ list, onRename, onDelete, onAddTask, taskActions }: {
   taskActions: TaskActions;
 }) {
   const { outstanding, total } = getListProgress(list);
+  const [nameExpanded, setNameExpanded] = useState(false);
   return (
     <>
       <a className={styles.backLink} href="#overview">
@@ -196,7 +198,18 @@ function ListDetails({ list, onRename, onDelete, onAddTask, taskActions }: {
       </a>
       <div className={styles.heading}>
         <p className={styles.eyebrow}>Task list</p>
-        <h1>{list.name}</h1>
+        <h1 id="list-detail-title" className={list.name.length > 35 && !nameExpanded ? styles.collapsedName : undefined}>{list.name}</h1>
+        {list.name.length > 35 && (
+          <button
+            className={styles.nameToggle}
+            type="button"
+            aria-expanded={nameExpanded}
+            aria-controls="list-detail-title"
+            onClick={() => setNameExpanded(!nameExpanded)}
+          >
+            {nameExpanded ? "Show less" : "Show full name"}
+          </button>
+        )}
         <p>{outstanding} outstanding · {total} total tasks</p>
       </div>
       <div className={styles.detailActions}>
@@ -249,7 +262,13 @@ export function WorkspaceDashboard() {
   const [menuOpen, setMenuOpen] = useState(false);
   const [dialog, setDialog] = useState<ListDialogState | null>(null);
   const [taskDialog, setTaskDialog] = useState<TaskDialogState | null>(null);
-  const [notice, setNotice] = useState<{ message: string } | null>(null);
+  const [notice, setNotice] = useState<FeedbackNotice | null>(null);
+  const nextNoticeId = useRef(1);
+  const dismissNotice = useCallback(() => setNotice(null), []);
+
+  function notify(message: string, action?: FeedbackNotice["action"]) {
+    setNotice({ id: nextNoticeId.current++, message, action });
+  }
   const menuButton = useRef<HTMLButtonElement>(null);
   const nextListId = useRef(1);
   const nextTaskId = useRef(1);
@@ -275,7 +294,7 @@ export function WorkspaceDashboard() {
       updateTaskItems(listId, (items) => items.map((item) =>
         item.id === taskId ? { ...item, done: !item.done } : item
       ));
-      setNotice({ message: task.done ? "Task marked outstanding." : "Task marked complete." });
+      notify(task.done ? "Task marked outstanding." : "Task marked complete.");
     },
     onEdit(listId, taskId) {
       setTaskDialog({ mode: "edit", listId, taskId });
@@ -290,23 +309,38 @@ export function WorkspaceDashboard() {
     if (taskDialog.mode === "create") {
       const task: WorkspaceTask = { id: "task-" + nextTaskId.current++, text, done: false };
       updateTaskItems(taskDialog.listId, (items) => [...items, task]);
-      setNotice({ message: "Task added." });
+      notify("Task added.");
     } else {
       const taskId = taskDialog.taskId;
       updateTaskItems(taskDialog.listId, (items) => items.map((item) =>
         item.id === taskId ? { ...item, text } : item
       ));
-      setNotice({ message: "Task updated." });
+      notify("Task updated.");
     }
     setTaskDialog(null);
   }
 
   function deleteTask() {
     if (!taskDialog || taskDialog.mode !== "delete") return;
-    const taskId = taskDialog.taskId;
-    updateTaskItems(taskDialog.listId, (items) => items.filter((item) => item.id !== taskId));
+    const { listId, taskId } = taskDialog;
+    const items = lists.find((list) => list.id === listId)?.items;
+    const index = items?.findIndex((item) => item.id === taskId) ?? -1;
+    const task = items?.[index];
+    if (!task) return;
+    updateTaskItems(listId, (current) => current.filter((item) => item.id !== taskId));
     setTaskDialog(null);
-    setNotice({ message: "Task deleted." });
+    notify("Task deleted.", {
+      label: "Undo",
+      run() {
+        updateTaskItems(listId, (current) => {
+          if (current.some((item) => item.id === taskId)) return current;
+          const restored = [...current];
+          restored.splice(Math.min(index, restored.length), 0, task);
+          return restored;
+        });
+        notify("Task restored.");
+      },
+    });
   }
 
   function saveList(name: string) {
@@ -318,11 +352,11 @@ export function WorkspaceDashboard() {
       setLists((current) => [...current, list]);
       setSelectedId(id);
       window.location.hash = listHref(id);
-      setNotice({ message: "List created." });
+      notify("List created.");
     } else {
       const id = dialog.listId;
       setLists((current) => current.map((list) => list.id === id ? { ...list, name } : list));
-      setNotice({ message: "List renamed." });
+      notify("List renamed.");
     }
     setDialog(null);
   }
@@ -330,20 +364,28 @@ export function WorkspaceDashboard() {
   function deleteList() {
     if (!dialog || dialog.mode !== "delete") return;
     const id = dialog.listId;
+    const index = lists.findIndex((list) => list.id === id);
+    const deleted = lists[index];
+    if (!deleted) return;
     setLists((current) => current.filter((list) => list.id !== id));
     if (selectedId === id) {
       setSelectedId(null);
       window.location.hash = "overview";
     }
     setDialog(null);
-    setNotice({ message: "List deleted." });
+    notify("List deleted.", {
+      label: "Undo",
+      run() {
+        setLists((current) => {
+          if (current.some((list) => list.id === id)) return current;
+          const restored = [...current];
+          restored.splice(Math.min(index, restored.length), 0, deleted);
+          return restored;
+        });
+        notify("List restored.");
+      },
+    });
   }
-
-  useEffect(() => {
-    if (!notice) return;
-    const timer = window.setTimeout(() => setNotice(null), 4000);
-    return () => window.clearTimeout(timer);
-  }, [notice]);
 
   useEffect(() => {
     function syncLocation() {
@@ -454,6 +496,7 @@ export function WorkspaceDashboard() {
         <main className={styles.mainContent}>
           {selectedList ? (
             <ListDetails
+              key={selectedList.id}
               list={selectedList}
               onRename={() => setDialog({ mode: "rename", listId: selectedList.id })}
               onDelete={() => setDialog({ mode: "delete", listId: selectedList.id })}
@@ -484,15 +527,7 @@ export function WorkspaceDashboard() {
           onDelete={deleteTask}
         />
       )}
-      {notice && (
-        <div className={styles.toast} role="status">
-          <CircleCheck size={19} aria-hidden="true" />
-          <span>{notice.message}</span>
-          <button type="button" aria-label="Dismiss notification" onClick={() => setNotice(null)}>
-            <X size={17} />
-          </button>
-        </div>
-      )}
+      {notice && <FeedbackToast key={notice.id} notice={notice} onDismiss={dismissNotice} />}
     </div>
   );
 }
