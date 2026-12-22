@@ -4,10 +4,13 @@ import { useEffect, useId, useRef, useState, type FormEvent } from "react";
 import type { WorkspaceTask } from "@/lib/preview-workspace";
 import styles from "./task-controls.module.css";
 
-export function TaskDialog({ mode, task, listName, onClose, onSave, onDelete }: {
+export function TaskDialog({ mode, task, listName, busy, preview, submitError, onClose, onSave, onDelete }: {
   mode: "create" | "edit" | "delete";
   task?: WorkspaceTask;
   listName: string;
+  busy: boolean;
+  preview: boolean;
+  submitError: string;
   onClose: () => void;
   onSave: (text: string) => void;
   onDelete: () => void;
@@ -52,6 +55,7 @@ export function TaskDialog({ mode, task, listName, onClose, onSave, onDelete }: 
     <dialog
       ref={dialogRef}
       className={styles.dialog}
+      aria-busy={busy}
       aria-labelledby={titleId}
       aria-describedby={descriptionId}
       onCancel={(event) => {
@@ -63,7 +67,9 @@ export function TaskDialog({ mode, task, listName, onClose, onSave, onDelete }: 
         <h2 id={titleId}>{title}</h2>
         <p id={descriptionId} className={styles.description}>
           {mode === "delete"
-            ? "Remove “" + (task?.text ?? "this task") + "” from the preview? You can undo after deleting."
+            ? preview
+              ? "Remove “" + (task?.text ?? "this task") + "” from the preview? You can undo after deleting."
+              : "Delete “" + (task?.text ?? "this task") + "”? This cannot be undone here."
             : mode === "create" ? "Add a task to " + listName + "." : "Update this task’s description."}
         </p>
         {mode !== "delete" && (
@@ -71,6 +77,7 @@ export function TaskDialog({ mode, task, listName, onClose, onSave, onDelete }: 
             <label htmlFor={inputId}>Task description</label>
             <textarea
               ref={inputRef}
+              disabled={busy}
               id={inputId}
               rows={3}
               maxLength={500}
@@ -86,10 +93,11 @@ export function TaskDialog({ mode, task, listName, onClose, onSave, onDelete }: 
             {error && <p className={styles.error} id={errorId} role="alert">{error}</p>}
           </div>
         )}
+        {submitError && <p className={styles.error} role="alert">{submitError}</p>}
         <div className={styles.dialogActions}>
-          <button className={styles.cancel} type="button" onClick={onClose}>Cancel</button>
-          <button className={mode === "delete" ? styles.danger : styles.primary} type="submit">
-            {mode === "create" ? "Add task" : mode === "edit" ? "Save changes" : "Delete task"}
+          <button className={styles.cancel} type="button" disabled={busy} onClick={onClose}>Cancel</button>
+          <button className={mode === "delete" ? styles.danger : styles.primary} type="submit" disabled={busy}>
+            {busy ? "Working…" : mode === "create" ? "Add task" : mode === "edit" ? "Save changes" : "Delete task"}
           </button>
         </div>
       </form>

@@ -104,3 +104,6 @@
 @media (max-width: 480px) {
   .dialog { padding: 20px; }
 }
+
+.error[role='alert'] { margin-top: 12px; }
+.actions button:disabled, .field input:disabled { opacity: 0.65; cursor: wait; }

@@ -25,6 +25,7 @@ import { TaskflowMark } from "@/components/taskflow-mark";
 import { ListDialog } from "@/components/list-dialog";
 import { TaskDialog } from "@/components/task-dialog";
 import { TaskRow, type TaskActions } from "@/components/task-row";
+import { listTone, workspaceApi, WorkspaceApiError } from "@/lib/workspace-api";
 import {
   getListProgress,
   previewLists,
@@ -91,8 +92,9 @@ function ListCard({ list }: { list: WorkspaceList }) {
   );
 }
 
-function Overview({ lists, onCreate, taskActions }: {
+function Overview({ lists, onCreate, taskActions, busy }: {
   lists: WorkspaceList[];
+  busy: boolean;
   onCreate: () => void;
   taskActions: TaskActions;
 }) {
@@ -142,7 +144,7 @@ function Overview({ lists, onCreate, taskActions }: {
           </div>
           <div className={styles.sectionActions}>
             <span className={styles.sectionCount}>{lists.length} {lists.length === 1 ? "list" : "lists"}</span>
-            <button className={styles.primaryButton} type="button" onClick={onCreate}>
+            <button className={styles.primaryButton} type="button" disabled={busy} onClick={onCreate}>
               <Plus size={17} aria-hidden="true" /> New list
             </button>
           </div>
@@ -154,7 +156,7 @@ function Overview({ lists, onCreate, taskActions }: {
         ) : (
           <div className={styles.emptyState}>
             <p>No lists yet. Create a list to start organizing tasks.</p>
-            <button className={styles.secondaryButton} type="button" onClick={onCreate}>
+            <button className={styles.secondaryButton} type="button" disabled={busy} onClick={onCreate}>
               <Plus size={16} aria-hidden="true" /> Create your first list
             </button>
           </div>
@@ -171,7 +173,7 @@ function Overview({ lists, onCreate, taskActions }: {
         {taskPreview.length ? (
           <ul className={styles.taskPanel}>
             {taskPreview.map(({ task, list }) => (
-              <TaskRow task={task} list={list} actions={taskActions} key={task.id} />
+              <TaskRow task={task} list={list} actions={taskActions} disabled={busy} key={task.id} />
             ))}
           </ul>
         ) : (
@@ -182,8 +184,9 @@ function Overview({ lists, onCreate, taskActions }: {
   );
 }
 
-function ListDetails({ list, onRename, onDelete, onAddTask, taskActions }: {
+function ListDetails({ list, onRename, onDelete, onAddTask, taskActions, busy }: {
   list: WorkspaceList;
+  busy: boolean;
   onRename: () => void;
   onDelete: () => void;
   onAddTask: () => void;
@@ -213,10 +216,10 @@ function ListDetails({ list, onRename, onDelete, onAddTask, taskActions }: {
         <p>{outstanding} outstanding · {total} total tasks</p>
       </div>
       <div className={styles.detailActions}>
-        <button className={styles.secondaryButton} type="button" onClick={onRename}>
+        <button className={styles.secondaryButton} type="button" disabled={busy} onClick={onRename}>
           <Pencil size={16} aria-hidden="true" /> Rename
         </button>
-        <button className={styles.deleteButton} type="button" onClick={onDelete}>
+        <button className={styles.deleteButton} type="button" disabled={busy} onClick={onDelete}>
           <Trash2 size={16} aria-hidden="true" /> Delete
         </button>
       </div>
@@ -230,14 +233,14 @@ function ListDetails({ list, onRename, onDelete, onAddTask, taskActions }: {
             <h2 id="list-tasks-heading">Tasks</h2>
             <p>Tasks in this list.</p>
           </div>
-          <button className={styles.primaryButton} type="button" onClick={onAddTask}>
+          <button className={styles.primaryButton} type="button" disabled={busy} onClick={onAddTask}>
             <Plus size={17} aria-hidden="true" /> Add task
           </button>
         </div>
         {list.items.length ? (
           <ul className={styles.taskPanel}>
             {list.items.map((task) => (
-              <TaskRow task={task} list={list} actions={taskActions} showListName={false} key={task.id} />
+              <TaskRow task={task} list={list} actions={taskActions} disabled={busy} showListName={false} key={task.id} />
             ))}
           </ul>
         ) : (
@@ -257,7 +260,14 @@ type ListDialogState =
   | { mode: "rename" | "delete"; listId: string };
 
 export function WorkspaceDashboard() {
-  const [lists, setLists] = useState(previewLists);
+  const [lists, setLists] = useState<WorkspaceList[]>(workspaceApi ? [] : previewLists);
+  const [connection, setConnection] = useState<"loading" | "live" | "preview" | "offline">(workspaceApi ? "loading" : "preview");
+  const [connectionMessage, setConnectionMessage] = useState("");
+  const [reloadCount, setReloadCount] = useState(0);
+  const [pending, setPending] = useState(false);
+  const [mutationError, setMutationError] = useState("");
+  const mutationLock = useRef(false);
+  const previewInitialized = useRef(!workspaceApi);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [menuOpen, setMenuOpen] = useState(false);
   const [dialog, setDialog] = useState<ListDialogState | null>(null);
@@ -266,9 +276,62 @@ export function WorkspaceDashboard() {
   const nextNoticeId = useRef(1);
   const dismissNotice = useCallback(() => setNotice(null), []);
 
-  function notify(message: string, action?: FeedbackNotice["action"]) {
-    setNotice({ id: nextNoticeId.current++, message, action });
+  function notify(message: string, action?: FeedbackNotice["action"], kind?: FeedbackNotice["kind"]) {
+    setNotice({ id: nextNoticeId.current++, message, action, kind });
   }
+
+  function openListDialog(next: ListDialogState) {
+    setMutationError("");
+    setDialog(next);
+  }
+
+  function openTaskDialog(next: TaskDialogState) {
+    setMutationError("");
+    setTaskDialog(next);
+  }
+
+  async function runMutation<T>(operation: () => Promise<T>, apply: (result: T) => void) {
+    if (mutationLock.current) return;
+    mutationLock.current = true;
+    setPending(true);
+    setMutationError("");
+    try {
+      const result = await operation();
+      apply(result);
+    } catch (error) {
+      const message = error instanceof WorkspaceApiError && error.status === 401
+        ? "The API requires sign-in. Your changes were not saved."
+        : "Could not confirm the change. Reload the page before retrying.";
+      if (dialog || taskDialog) setMutationError(message);
+      else notify(message, undefined, "error");
+    } finally {
+      mutationLock.current = false;
+      setPending(false);
+    }
+  }
+
+  useEffect(() => {
+    const api = workspaceApi;
+    if (!api) return;
+    const controller = new AbortController();
+    void api.load(controller.signal).then((loaded) => {
+      if (controller.signal.aborted) return;
+      setLists(loaded);
+      setSelectedId((current) => loaded.some((list) => list.id === current) ? current : null);
+      setConnection("live");
+    }).catch((error: unknown) => {
+      if (controller.signal.aborted) return;
+      if (!previewInitialized.current) {
+        setLists(previewLists);
+        previewInitialized.current = true;
+      }
+      setConnectionMessage(error instanceof WorkspaceApiError && error.status === 401
+        ? "The API requires sign-in. Showing sample data."
+        : "The live workspace could not be loaded. Showing sample data.");
+      setConnection("offline");
+    });
+    return () => controller.abort();
+  }, [reloadCount]);
   const menuButton = useRef<HTMLButtonElement>(null);
   const nextListId = useRef(1);
   const nextTaskId = useRef(1);
@@ -290,22 +353,49 @@ export function WorkspaceDashboard() {
   const taskActions: TaskActions = {
     onToggle(listId, taskId) {
       const task = lists.find((list) => list.id === listId)?.items.find((item) => item.id === taskId);
-      if (!task) return;
+      if (!task || mutationLock.current) return;
+      const api = workspaceApi;
+      if (connection === "live" && api) {
+        void runMutation(() => api.updateTask(taskId, { done: !task.done }), (updated) => {
+          updateTaskItems(listId, (items) => items.map((item) => item.id === taskId ? updated : item));
+          notify(updated.done ? "Task marked complete." : "Task marked outstanding.");
+        });
+        return;
+      }
       updateTaskItems(listId, (items) => items.map((item) =>
         item.id === taskId ? { ...item, done: !item.done } : item
       ));
       notify(task.done ? "Task marked outstanding." : "Task marked complete.");
     },
     onEdit(listId, taskId) {
-      setTaskDialog({ mode: "edit", listId, taskId });
+      openTaskDialog({ mode: "edit", listId, taskId });
     },
     onDelete(listId, taskId) {
-      setTaskDialog({ mode: "delete", listId, taskId });
+      openTaskDialog({ mode: "delete", listId, taskId });
     },
   };
 
   function saveTask(text: string) {
-    if (!taskDialog || taskDialog.mode === "delete") return;
+    if (!taskDialog || taskDialog.mode === "delete" || mutationLock.current) return;
+    const api = workspaceApi;
+    if (connection === "live" && api) {
+      const { listId } = taskDialog;
+      if (taskDialog.mode === "create") {
+        void runMutation(() => api.createTask(listId, text), (task) => {
+          updateTaskItems(listId, (items) => [...items, task]);
+          setTaskDialog(null);
+          notify("Task added.");
+        });
+      } else {
+        const { taskId } = taskDialog;
+        void runMutation(() => api.updateTask(taskId, { text }), (task) => {
+          updateTaskItems(listId, (items) => items.map((item) => item.id === taskId ? task : item));
+          setTaskDialog(null);
+          notify("Task updated.");
+        });
+      }
+      return;
+    }
     if (taskDialog.mode === "create") {
       const task: WorkspaceTask = { id: "task-" + nextTaskId.current++, text, done: false };
       updateTaskItems(taskDialog.listId, (items) => [...items, task]);
@@ -321,8 +411,17 @@ export function WorkspaceDashboard() {
   }
 
   function deleteTask() {
-    if (!taskDialog || taskDialog.mode !== "delete") return;
+    if (!taskDialog || taskDialog.mode !== "delete" || mutationLock.current) return;
     const { listId, taskId } = taskDialog;
+    const api = workspaceApi;
+    if (connection === "live" && api) {
+      void runMutation(() => api.deleteTask(taskId), () => {
+        updateTaskItems(listId, (items) => items.filter((item) => item.id !== taskId));
+        setTaskDialog(null);
+        notify("Task deleted.");
+      });
+      return;
+    }
     const items = lists.find((list) => list.id === listId)?.items;
     const index = items?.findIndex((item) => item.id === taskId) ?? -1;
     const task = items?.[index];
@@ -344,7 +443,29 @@ export function WorkspaceDashboard() {
   }
 
   function saveList(name: string) {
-    if (!dialog || dialog.mode === "delete") return;
+    if (!dialog || dialog.mode === "delete" || mutationLock.current) return;
+    const api = workspaceApi;
+    if (connection === "live" && api) {
+      if (dialog.mode === "create") {
+        void runMutation(() => api.createList(name, listTone(lists.length)), (list) => {
+          setLists((current) => [...current, list]);
+          setSelectedId(list.id);
+          window.location.hash = listHref(list.id);
+          setDialog(null);
+          notify("List created.");
+        });
+      } else {
+        const { listId } = dialog;
+        const list = lists.find((item) => item.id === listId);
+        if (!list) return;
+        void runMutation(() => api.renameList(listId, name, list.tone), (updated) => {
+          setLists((current) => current.map((item) => item.id === listId ? { ...item, name: updated.name } : item));
+          setDialog(null);
+          notify("List renamed.");
+        });
+      }
+      return;
+    }
     if (dialog.mode === "create") {
       const id = "custom-" + nextListId.current++;
       const tones = ["indigo", "teal", "amber"] as const;
@@ -362,8 +483,19 @@ export function WorkspaceDashboard() {
   }
 
   function deleteList() {
-    if (!dialog || dialog.mode !== "delete") return;
+    if (!dialog || dialog.mode !== "delete" || mutationLock.current) return;
     const id = dialog.listId;
+    const api = workspaceApi;
+    if (connection === "live" && api) {
+      void runMutation(() => api.deleteList(id), () => {
+        setLists((current) => current.filter((list) => list.id !== id));
+        setSelectedId((current) => current === id ? null : current);
+        if (window.location.hash === listHref(id)) window.location.hash = "overview";
+        setDialog(null);
+        notify("List deleted.");
+      });
+      return;
+    }
     const index = lists.findIndex((list) => list.id === id);
     const deleted = lists[index];
     if (!deleted) return;
@@ -478,8 +610,8 @@ export function WorkspaceDashboard() {
         <div className={styles.workspaceCard}>
           <span className={styles.workspaceIcon} aria-hidden="true"><UsersRound size={20} /></span>
           <div>
-            <strong>Sample workspace</strong>
-            <span>Resets on refresh</span>
+            <strong>{connection === "live" ? "Team workspace" : "Sample workspace"}</strong>
+            <span>{connection === "live" ? "Connected to API" : "Resets on refresh"}</span>
           </div>
         </div>
       </aside>
@@ -491,20 +623,34 @@ export function WorkspaceDashboard() {
             <ChevronRight size={16} aria-hidden="true" />
             <strong>{selectedList?.name ?? "Overview"}</strong>
           </div>
-          <span className={styles.previewBadge}><span /> Sample data</span>
+          <span className={styles.previewBadge}><span /> {connection === "live" ? pending ? "Saving…" : "Live data" : connection === "loading" ? "Connecting…" : "Sample data"}</span>
         </header>
-        <main className={styles.mainContent}>
-          {selectedList ? (
+        <main className={styles.mainContent} aria-busy={connection === "loading" || pending}>
+          {(connection === "offline" || connection === "preview") && (
+            <div className={styles.connectionBanner} role="status">
+              <p>{connection === "offline" ? connectionMessage : "API URL is not configured. Showing sample data."}</p>
+              {connection === "offline" && (
+                <button type="button" onClick={() => {
+                  setConnection("loading");
+                  setReloadCount((count) => count + 1);
+                }}>Retry</button>
+              )}
+            </div>
+          )}
+          {connection === "loading" ? (
+            <p className={styles.emptyState} role="status">Loading workspace…</p>
+          ) : selectedList ? (
             <ListDetails
               key={selectedList.id}
               list={selectedList}
-              onRename={() => setDialog({ mode: "rename", listId: selectedList.id })}
-              onDelete={() => setDialog({ mode: "delete", listId: selectedList.id })}
-              onAddTask={() => setTaskDialog({ mode: "create", listId: selectedList.id })}
+              busy={pending}
+              onRename={() => openListDialog({ mode: "rename", listId: selectedList.id })}
+              onDelete={() => openListDialog({ mode: "delete", listId: selectedList.id })}
+              onAddTask={() => openTaskDialog({ mode: "create", listId: selectedList.id })}
               taskActions={taskActions}
             />
           ) : (
-            <Overview lists={lists} onCreate={() => setDialog({ mode: "create" })} taskActions={taskActions} />
+            <Overview lists={lists} busy={pending} onCreate={() => openListDialog({ mode: "create" })} taskActions={taskActions} />
           )}
         </main>
       </div>
@@ -512,7 +658,10 @@ export function WorkspaceDashboard() {
         <ListDialog
           mode={dialog.mode}
           list={dialogList}
-          onClose={() => setDialog(null)}
+          busy={pending}
+          preview={connection !== "live"}
+          submitError={mutationError}
+          onClose={() => { if (!mutationLock.current) setDialog(null); }}
           onSave={saveList}
           onDelete={deleteList}
         />
@@ -522,7 +671,10 @@ export function WorkspaceDashboard() {
           mode={taskDialog.mode}
           task={taskDialogTask}
           listName={taskDialogList.name}
-          onClose={() => setTaskDialog(null)}
+          busy={pending}
+          preview={connection !== "live"}
+          submitError={mutationError}
+          onClose={() => { if (!mutationLock.current) setTaskDialog(null); }}
           onSave={saveTask}
           onDelete={deleteTask}
         />

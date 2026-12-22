@@ -1,12 +1,13 @@
 "use client";
 
-import { CircleCheck, X } from "lucide-react";
+import { CircleAlert, CircleCheck, X } from "lucide-react";
 import { useEffect, useState } from "react";
 import styles from "./feedback-toast.module.css";
 
 export type FeedbackNotice = {
   id: number;
   message: string;
+  kind?: "error";
   action?: { label: string; run: () => void };
 };
 
@@ -14,6 +15,7 @@ export function FeedbackToast({ notice, onDismiss }: {
   notice: FeedbackNotice;
   onDismiss: () => void;
 }) {
+  const Icon = notice.kind === "error" ? CircleAlert : CircleCheck;
   const [hovered, setHovered] = useState(false);
   const [focused, setFocused] = useState(false);
 
@@ -33,8 +35,8 @@ export function FeedbackToast({ notice, onDismiss }: {
         if (!event.currentTarget.contains(event.relatedTarget)) setFocused(false);
       }}
     >
-      <CircleCheck className={styles.icon} size={20} aria-hidden="true" />
-      <span className={styles.message} role="status">{notice.message}</span>
+      <Icon className={styles.icon + (notice.kind === "error" ? " " + styles.errorIcon : "")} size={20} aria-hidden="true" />
+      <span className={styles.message} role={notice.kind === "error" ? "alert" : "status"}>{notice.message}</span>
       {notice.action && (
         <button className={styles.action} type="button" onClick={notice.action.run}>
           {notice.action.label}

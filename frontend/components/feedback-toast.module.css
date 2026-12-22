@@ -50,3 +50,5 @@
   .toast button { min-height: 44px; }
   .dismiss { min-width: 44px; }
 }
+
+.errorIcon { color: var(--destructive); }

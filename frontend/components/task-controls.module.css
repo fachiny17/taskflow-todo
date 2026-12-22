@@ -170,3 +170,6 @@
   .tag { max-width: calc(100% - 30px); }
   .field textarea { max-height: 45dvh; }
 }
+
+.error[role='alert'] { margin-top: 12px; }
+.dialogActions button:disabled, .field textarea:disabled, .iconButton:disabled { opacity: 0.65; cursor: wait; }

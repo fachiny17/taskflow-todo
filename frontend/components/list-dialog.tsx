@@ -7,12 +7,15 @@ import styles from "./list-dialog.module.css";
 type ListDialogProps = {
   mode: "create" | "rename" | "delete";
   list?: WorkspaceList;
+  busy: boolean;
+  preview: boolean;
+  submitError: string;
   onClose: () => void;
   onSave: (name: string) => void;
   onDelete: () => void;
 };
 
-export function ListDialog({ mode, list, onClose, onSave, onDelete }: ListDialogProps) {
+export function ListDialog({ mode, list, busy, preview, submitError, onClose, onSave, onDelete }: ListDialogProps) {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const titleId = useId();
@@ -54,6 +57,7 @@ export function ListDialog({ mode, list, onClose, onSave, onDelete }: ListDialog
     <dialog
       ref={dialogRef}
       className={styles.dialog}
+      aria-busy={busy}
       aria-labelledby={titleId}
       aria-describedby={descriptionId}
       onCancel={(event) => {
@@ -65,7 +69,9 @@ export function ListDialog({ mode, list, onClose, onSave, onDelete }: ListDialog
         <h2 id={titleId}>{title}</h2>
         <p id={descriptionId} className={styles.description}>
           {deleting
-            ? "This removes “" + (list?.name ?? "this list") + "” and its " + (list?.items.length ?? 0) + " tasks from the preview. You can undo after deleting."
+            ? preview
+              ? "This removes “" + (list?.name ?? "this list") + "” and its " + (list?.items.length ?? 0) + " tasks from the preview. You can undo after deleting."
+              : "Delete “" + (list?.name ?? "this list") + "”? This cannot be undone here."
             : mode === "create" ? "Give your new task list a name." : "Update the name of this task list."}
         </p>
         {!deleting && (
@@ -74,6 +80,7 @@ export function ListDialog({ mode, list, onClose, onSave, onDelete }: ListDialog
             <input
               id={inputId}
               ref={inputRef}
+              disabled={busy}
               value={name}
               maxLength={500}
               aria-invalid={Boolean(error)}
@@ -87,10 +94,11 @@ export function ListDialog({ mode, list, onClose, onSave, onDelete }: ListDialog
             {error && <p id={errorId} className={styles.error} role="alert">{error}</p>}
           </div>
         )}
+        {submitError && <p className={styles.error} role="alert">{submitError}</p>}
         <div className={styles.actions}>
-          <button className={styles.cancel} type="button" onClick={onClose}>Cancel</button>
-          <button className={deleting ? styles.danger : styles.primary} type="submit">
-            {mode === "create" ? "Create list" : mode === "rename" ? "Save name" : "Delete list"}
+          <button className={styles.cancel} type="button" disabled={busy} onClick={onClose}>Cancel</button>
+          <button className={deleting ? styles.danger : styles.primary} type="submit" disabled={busy}>
+            {busy ? "Working…" : mode === "create" ? "Create list" : mode === "rename" ? "Save name" : "Delete list"}
           </button>
         </div>
       </form>
