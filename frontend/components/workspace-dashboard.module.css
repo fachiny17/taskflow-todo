@@ -164,6 +164,8 @@
 }
 
 .breadcrumb {
+  min-width: 0;
+  flex: 1;
   display: flex;
   align-items: center;
   gap: 8px;
@@ -172,6 +174,10 @@
 }
 
 .breadcrumb strong {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   color: var(--foreground);
   font-weight: 650;
 }
@@ -188,6 +194,8 @@
   font-weight: 600;
   white-space: nowrap;
 }
+
+.previewBadge { flex-shrink: 0; }
 
 .previewBadge span {
   width: 7px;
@@ -438,7 +446,7 @@
   }
 }
 
-@media (max-width: 760px) {
+@media (max-width: 900px) {
   .shell {
     display: flex;
     flex-direction: column;
@@ -585,39 +593,60 @@
 
 .heading h1, .listCard h3 { overflow-wrap: anywhere; }
 
-.toast {
-  position: fixed;
-  right: 20px;
-  bottom: 20px;
-  z-index: 5;
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  max-width: calc(100% - 40px);
-  padding: 12px 14px;
-  border: 1px solid var(--border);
-  border-radius: 12px;
-  background: var(--card);
-  color: var(--foreground);
-  box-shadow: var(--shadow-preview);
-  font-size: 0.88rem;
-  font-weight: 600;
-}
-
-.toast > svg { color: var(--success); flex-shrink: 0; }
-
-.toast button {
-  display: grid;
-  place-items: center;
-  min-width: 30px;
-  min-height: 30px;
-  border-radius: 7px;
-  color: var(--muted-foreground);
-  cursor: pointer;
-}
-
-.toast button:hover { background: var(--muted); }
-
 @media (max-width: 540px) {
   .sectionHeader { align-items: flex-start; flex-wrap: wrap; }
+}
+
+@media (max-width: 900px) {
+  .sidebar {
+    max-height: min(55dvh, 480px);
+    overscroll-behavior: contain;
+  }
+}
+
+@media (min-width: 361px) and (max-width: 540px) {
+  .statsGrid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .statCard {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 8px;
+    padding: 12px;
+  }
+  .statIcon { width: 36px; height: 36px; border-radius: 10px; }
+  .statLabel { font-size: 0.73rem; }
+}
+
+@media (max-width: 380px) {
+  .breadcrumb > span, .breadcrumb > svg { display: none; }
+  .topbar, .mobileBar { padding-right: 14px; padding-left: 14px; }
+  .mainContent { padding-right: 14px; padding-left: 14px; }
+}
+
+.nameToggle { display: none; }
+
+@media (max-width: 540px) {
+  .heading .collapsedName {
+    display: -webkit-box;
+    overflow: hidden;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 3;
+  }
+
+  .nameToggle {
+    display: inline-flex;
+    align-items: center;
+    min-height: 40px;
+    margin-top: 3px;
+    color: var(--primary);
+    font-size: 0.85rem;
+    font-weight: 650;
+    cursor: pointer;
+  }
+
+  .listCard h3 {
+    display: -webkit-box;
+    overflow: hidden;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+  }
 }
