@@ -59,7 +59,7 @@
 }
 
 .error {
-  margin: 0;
+  margin: 12px 0 0;
   color: var(--destructive);
   font-size: 0.8rem;
 }
@@ -84,6 +84,7 @@
 }
 
 .actions button:hover { opacity: 0.85; }
+.actions button:disabled { opacity: 0.65; cursor: wait; }
 
 .actions .cancel {
   border-color: var(--border);

@@ -1,25 +1,37 @@
 "use client";
 
 import { useEffect, useId, useRef, useState, type FormEvent } from "react";
-import type { WorkspaceTask } from "@/lib/preview-workspace";
+import type { WorkspaceTask } from "@/lib/workspace";
+import { errorMessage } from "@/lib/workspace";
 import styles from "./task-controls.module.css";
 
-export function TaskDialog({ mode, task, listName, onClose, onSave, onDelete }: {
+export function TaskDialog({
+  mode,
+  task,
+  listName,
+  onClose,
+  onSave,
+  onDelete,
+}: {
   mode: "create" | "edit" | "delete";
   task?: WorkspaceTask;
   listName: string;
   onClose: () => void;
-  onSave: (text: string) => void;
-  onDelete: () => void;
+  onSave: (text: string, dueDate: string | null) => Promise<void>;
+  onDelete: () => Promise<void>;
 }) {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
+  const dueDateRef = useRef<HTMLInputElement>(null);
   const titleId = useId();
   const descriptionId = useId();
   const inputId = useId();
+  const dueDateId = useId();
   const errorId = useId();
   const [text, setText] = useState(task?.text ?? "");
+  const [dueDate, setDueDate] = useState(task?.dueDate ?? "");
   const [error, setError] = useState("");
+  const [submitting, setSubmitting] = useState(false);
 
   useEffect(() => {
     const dialog = dialogRef.current;
@@ -31,19 +43,43 @@ export function TaskDialog({ mode, task, listName, onClose, onSave, onDelete }: 
     };
   }, []);
 
-  function handleSubmit(event: FormEvent<HTMLFormElement>) {
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (submitting) return;
+
     if (mode === "delete") {
-      onDelete();
+      setError("");
+      setSubmitting(true);
+      try {
+        await onDelete();
+      } catch (deleteError) {
+        setError(errorMessage(deleteError));
+        setSubmitting(false);
+      }
       return;
     }
+
     const trimmed = text.trim();
     if (!trimmed || trimmed.length > 500) {
       setError("Enter a task description between 1 and 500 characters.");
       inputRef.current?.focus();
       return;
     }
-    onSave(trimmed);
+    if (dueDate && !/^\d{4}-\d{2}-\d{2}$/.test(dueDate)) {
+      setError("Enter a valid due date.");
+      dueDateRef.current?.focus();
+      return;
+    }
+
+    setError("");
+    setSubmitting(true);
+    try {
+      await onSave(trimmed, dueDate || null);
+    } catch (saveError) {
+      setError(errorMessage(saveError));
+      inputRef.current?.focus();
+      setSubmitting(false);
+    }
   }
 
   const title = mode === "create" ? "Add task" : mode === "edit" ? "Edit task" : "Delete task?";
@@ -63,33 +99,63 @@ export function TaskDialog({ mode, task, listName, onClose, onSave, onDelete }: 
         <h2 id={titleId}>{title}</h2>
         <p id={descriptionId} className={styles.description}>
           {mode === "delete"
-            ? "Remove “" + (task?.text ?? "this task") + "” from the preview?"
-            : mode === "create" ? "Add a task to " + listName + "." : "Update this task’s description."}
+            ? "Remove “" + (task?.text ?? "this task") + "” from this list?"
+            : mode === "create" ? "Add a task to " + listName + "." : "Update this task’s details."}
         </p>
+        {error && <p id={errorId} className={styles.error} role="alert">{error}</p>}
         {mode !== "delete" && (
-          <div className={styles.field}>
-            <label htmlFor={inputId}>Task description</label>
-            <textarea
-              ref={inputRef}
-              id={inputId}
-              rows={3}
-              maxLength={500}
-              value={text}
-              aria-invalid={Boolean(error)}
-              aria-describedby={error ? errorId : undefined}
-              placeholder="What needs to be done?"
-              onChange={(event) => {
-                setText(event.target.value);
-                if (error) setError("");
-              }}
-            />
-            {error && <p className={styles.error} id={errorId} role="alert">{error}</p>}
-          </div>
+          <>
+            <div className={styles.field}>
+              <label htmlFor={inputId}>Task description</label>
+              <textarea
+                ref={inputRef}
+                id={inputId}
+                rows={3}
+                maxLength={500}
+                value={text}
+                aria-invalid={Boolean(error)}
+                aria-describedby={error ? errorId : undefined}
+                placeholder="What needs to be done?"
+                onChange={(event) => {
+                  setText(event.target.value);
+                  if (error) setError("");
+                }}
+              />
+            </div>
+            <div className={styles.field}>
+              <label htmlFor={dueDateId}>Due date <span className={styles.optional}>(optional)</span></label>
+              <div className={styles.dateRow}>
+                <input
+                  ref={dueDateRef}
+                  id={dueDateId}
+                  type="date"
+                  value={dueDate}
+                  onChange={(event) => {
+                    setDueDate(event.target.value);
+                    if (error) setError("");
+                  }}
+                />
+                {dueDate && (
+                  <button
+                    type="button"
+                    className={styles.clearDate}
+                    onClick={() => setDueDate("")}
+                  >
+                    Clear date
+                  </button>
+                )}
+              </div>
+            </div>
+          </>
         )}
         <div className={styles.dialogActions}>
-          <button className={styles.cancel} type="button" onClick={onClose}>Cancel</button>
-          <button className={mode === "delete" ? styles.danger : styles.primary} type="submit">
-            {mode === "create" ? "Add task" : mode === "edit" ? "Save changes" : "Delete task"}
+          <button className={styles.cancel} type="button" onClick={onClose} disabled={submitting}>
+            Cancel
+          </button>
+          <button className={mode === "delete" ? styles.danger : styles.primary} type="submit" disabled={submitting}>
+            {submitting
+              ? "Working…"
+              : mode === "create" ? "Add task" : mode === "edit" ? "Save changes" : "Delete task"}
           </button>
         </div>
       </form>
