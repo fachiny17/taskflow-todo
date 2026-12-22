@@ -257,3 +257,10 @@
   .row { gap: 6px 8px; }
   .dialog { padding: 20px; }
 }
+
+@media (max-width: 600px) {
+  .iconButton { width: 44px; height: 44px; }
+  .rowActions { gap: 2px; }
+  .tag { max-width: calc(100% - 30px); }
+  .field textarea { max-height: 45dvh; }
+}

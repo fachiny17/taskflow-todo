@@ -86,7 +86,7 @@ export function ListDialog({ mode, list, onClose, onSave, onDelete }: ListDialog
         <h2 id={titleId}>{title}</h2>
         <p id={descriptionId} className={styles.description}>
           {deleting
-            ? "This removes “" + (list?.name ?? "this list") + "” and its " + (list?.items.length ?? 0) + " tasks. This cannot be undone."
+            ? "This removes “" + (list?.name ?? "this list") + "” and its " + (list?.items.length ?? 0) + " tasks from the preview. You can undo after deleting."
             : mode === "create" ? "Give your new task list a name." : "Update the name of this task list."}
         </p>
         {error && <p id={errorId} className={styles.error} role="alert">{error}</p>}

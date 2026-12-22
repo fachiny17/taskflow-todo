@@ -99,8 +99,8 @@ export function TaskDialog({
         <h2 id={titleId}>{title}</h2>
         <p id={descriptionId} className={styles.description}>
           {mode === "delete"
-            ? "Remove “" + (task?.text ?? "this task") + "” from this list?"
-            : mode === "create" ? "Add a task to " + listName + "." : "Update this task’s details."}
+            ? "Remove “" + (task?.text ?? "this task") + "” from the preview? You can undo after deleting."
+            : mode === "create" ? "Add a task to " + listName + "." : "Update this task’s description."}
         </p>
         {error && <p id={errorId} className={styles.error} role="alert">{error}</p>}
         {mode !== "delete" && (
