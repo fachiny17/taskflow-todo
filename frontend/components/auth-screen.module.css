@@ -1,0 +1,371 @@
+.page {
+  min-height: 100dvh;
+  display: grid;
+  grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
+  background: var(--background);
+  color: var(--foreground);
+}
+
+.intro {
+  position: relative;
+  isolation: isolate;
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 42px;
+  overflow: hidden;
+  padding: clamp(32px, 5vw, 72px);
+  color: #fff;
+  background:
+    radial-gradient(circle at 85% 15%, rgb(255 255 255 / 18%), transparent 19rem),
+    radial-gradient(circle at 10% 100%, rgb(141 128 255 / 35%), transparent 24rem),
+    linear-gradient(145deg, #1e1754 0%, #392e9d 50%, #6b5ce7 100%);
+}
+
+.intro::before,
+.intro::after {
+  position: absolute;
+  z-index: -1;
+  content: "";
+  border: 1px solid rgb(255 255 255 / 16%);
+  border-radius: 50%;
+}
+
+.intro::before {
+  width: 34rem;
+  height: 34rem;
+  right: -16rem;
+  bottom: -14rem;
+}
+
+.intro::after {
+  width: 24rem;
+  height: 24rem;
+  right: -8rem;
+  bottom: -6rem;
+}
+
+.introBrand,
+.mobileBrand {
+  display: inline-flex;
+  align-items: center;
+  gap: 11px;
+  color: inherit;
+  font-size: 1.6rem;
+  font-weight: 750;
+  letter-spacing: -0.075em;
+  text-decoration: none;
+}
+
+.introMark {
+  color: #fff;
+}
+
+.introCopy {
+  max-width: 34rem;
+}
+
+.kicker {
+  margin: 0 0 16px;
+  color: rgb(255 255 255 / 70%);
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.introCopy h2 {
+  margin: 0;
+  font-size: clamp(2.5rem, 5vw, 4.6rem);
+  font-weight: 740;
+  line-height: 0.98;
+  letter-spacing: -0.065em;
+}
+
+.introCopy > p:last-child {
+  max-width: 30rem;
+  margin: 22px 0 0;
+  color: rgb(255 255 255 / 78%);
+  font-size: 1rem;
+  line-height: 1.65;
+}
+
+.points {
+  display: grid;
+  gap: 13px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  color: rgb(255 255 255 / 88%);
+  font-size: 0.9rem;
+  font-weight: 550;
+}
+
+.points li {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+}
+
+.pointIcon {
+  width: 33px;
+  height: 33px;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  border: 1px solid rgb(255 255 255 / 20%);
+  border-radius: 10px;
+  background: rgb(255 255 255 / 10%);
+}
+
+.trust {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  max-width: 30rem;
+  margin: 0;
+  color: rgb(255 255 255 / 64%);
+  font-size: 0.78rem;
+  line-height: 1.5;
+}
+
+.trust svg {
+  flex-shrink: 0;
+  margin-top: 1px;
+}
+
+.formPanel {
+  position: relative;
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: clamp(88px, 8vw, 124px) clamp(22px, 5vw, 64px) 48px;
+}
+
+.topBar {
+  position: absolute;
+  inset: 24px 24px auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.mobileBrand {
+  display: none;
+  color: var(--foreground);
+  font-size: 1.35rem;
+}
+
+.mobileMark {
+  color: var(--primary);
+}
+
+.card {
+  width: min(100%, 430px);
+  padding: clamp(25px, 3.2vw, 38px);
+  border: 1px solid var(--border);
+  border-radius: 24px;
+  background: var(--card);
+  box-shadow: var(--shadow-card);
+}
+
+.eyebrow {
+  margin: 0 0 10px;
+  color: var(--primary);
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.13em;
+  text-transform: uppercase;
+}
+
+.card h1 {
+  margin: 0;
+  font-size: clamp(1.75rem, 2.5vw, 2.2rem);
+  font-weight: 730;
+  line-height: 1.1;
+  letter-spacing: -0.05em;
+}
+
+.description {
+  margin: 10px 0 0;
+  color: var(--muted-foreground);
+  font-size: 0.92rem;
+  line-height: 1.55;
+}
+
+.footer {
+  margin: 24px 0 0;
+  color: var(--muted-foreground);
+  font-size: 0.75rem;
+  text-align: center;
+}
+
+.form {
+  display: grid;
+  gap: 14px;
+  margin-top: 23px;
+}
+
+.field {
+  display: grid;
+  gap: 7px;
+}
+
+.labelRow {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.label {
+  color: var(--foreground);
+  font-size: 0.83rem;
+  font-weight: 650;
+}
+
+.input {
+  width: 100%;
+  min-height: 46px;
+  padding: 10px 12px;
+  border: 1px solid var(--input);
+  border-radius: 11px;
+  background: var(--background);
+  color: var(--foreground);
+  font: inherit;
+  font-size: 0.93rem;
+}
+
+.input::placeholder {
+  color: var(--muted-foreground);
+}
+
+.input[aria-invalid="true"] {
+  border-color: var(--destructive);
+}
+
+.fieldError {
+  margin: 0;
+  color: var(--destructive);
+  font-size: 0.78rem;
+  line-height: 1.4;
+}
+
+.formError,
+.success {
+  margin: 0;
+  padding: 10px 12px;
+  border: 1px solid var(--destructive);
+  border-radius: 10px;
+  background: var(--background);
+  color: var(--destructive);
+  font-size: 0.82rem;
+  line-height: 1.45;
+}
+
+.success {
+  border-color: var(--success);
+  color: var(--success);
+  background: var(--success-soft);
+}
+
+.submit {
+  width: 100%;
+  min-height: 46px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  margin-top: 5px;
+  padding: 10px 16px;
+  border: 0;
+  border-radius: 11px;
+  background: var(--primary);
+  color: var(--primary-foreground);
+  font: inherit;
+  font-size: 0.9rem;
+  font-weight: 700;
+  text-decoration: none;
+  cursor: pointer;
+  transition: opacity 150ms ease, transform 150ms ease;
+}
+
+.submit:hover {
+  opacity: 0.9;
+}
+
+.submit:active {
+  transform: translateY(1px);
+}
+
+.submit:disabled {
+  cursor: wait;
+  opacity: 0.65;
+}
+
+.inlineLink {
+  color: var(--primary);
+  font-size: 0.78rem;
+  font-weight: 650;
+  text-decoration: none;
+}
+
+.inlineLink:hover,
+.link:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.alternate {
+  margin: 6px 0 0;
+  color: var(--muted-foreground);
+  font-size: 0.82rem;
+  text-align: center;
+}
+
+.link {
+  color: var(--primary);
+  font-weight: 650;
+  text-decoration: none;
+}
+
+@media (max-width: 900px) {
+  .page {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .intro {
+    display: none;
+  }
+
+  .formPanel {
+    justify-content: flex-start;
+    padding-top: 106px;
+  }
+
+  .mobileBrand {
+    display: inline-flex;
+  }
+}
+
+@media (max-width: 480px) {
+  .formPanel {
+    padding: 96px 16px 32px;
+  }
+
+  .topBar {
+    inset: 18px 18px auto;
+  }
+
+  .card {
+    padding: 24px 20px;
+    border-radius: 19px;
+  }
+
+  .footer {
+    margin-top: 18px;
+  }
+}

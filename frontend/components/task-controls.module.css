@@ -8,8 +8,16 @@
 
 .row + .row { border-top: 1px solid var(--border); }
 
-.toggle {
+.content {
   flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.toggle {
+  width: 100%;
   min-width: 0;
   display: flex;
   align-items: center;
@@ -30,6 +38,32 @@
 .toggle span { overflow-wrap: anywhere; }
 .complete span { color: var(--muted-foreground); text-decoration: line-through; }
 
+.meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 7px;
+  margin-left: 30px;
+}
+
+.dueDate {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 7px;
+  border-radius: 999px;
+  background: var(--muted);
+  color: var(--muted-foreground);
+  font-size: 0.7rem;
+  font-weight: 650;
+  white-space: nowrap;
+}
+
+.dueOverdue {
+  color: var(--destructive);
+  background: color-mix(in srgb, var(--destructive) 11%, transparent);
+}
+
 .tag {
   max-width: 145px;
   display: inline-flex;
@@ -42,6 +76,36 @@
   color: var(--muted-foreground);
   font-size: 0.72rem;
   font-weight: 600;
+}
+
+.dragHandle {
+  width: 28px;
+  height: 38px;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--muted-foreground);
+  cursor: grab;
+  touch-action: none;
+}
+
+.dragHandle:hover {
+  background: var(--muted);
+  color: var(--foreground);
+}
+
+.dragHandle:active { cursor: grabbing; }
+
+.dragging {
+  margin: 0 -7px;
+  padding-right: 7px;
+  padding-left: 7px;
+  border-radius: 11px;
+  background: var(--muted);
+  opacity: 0.72;
 }
 
 .dot {
@@ -115,19 +179,56 @@
 
 .field label { font-size: 0.85rem; font-weight: 650; }
 
-.field textarea {
+.field textarea,
+.field input {
   width: 100%;
-  min-height: 85px;
+  min-height: 44px;
   padding: 10px 12px;
-  resize: vertical;
   border: 1px solid var(--input);
   border-radius: 10px;
   background: var(--background);
   color: var(--foreground);
+  font: inherit;
 }
 
-.field textarea[aria-invalid="true"] { border-color: var(--destructive); }
-.error { margin: 0; color: var(--destructive); font-size: 0.8rem; }
+.field textarea {
+  min-height: 85px;
+  resize: vertical;
+}
+
+.field textarea[aria-invalid="true"],
+.field input[aria-invalid="true"] { border-color: var(--destructive); }
+
+.optional {
+  color: var(--muted-foreground);
+  font-weight: 500;
+}
+
+.dateRow {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.dateRow input { flex: 1; min-width: 160px; }
+
+.clearDate {
+  border: 0;
+  background: transparent;
+  color: var(--primary);
+  font-size: 0.78rem;
+  font-weight: 650;
+  cursor: pointer;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.error {
+  margin: 12px 0 0;
+  color: var(--destructive);
+  font-size: 0.8rem;
+}
 
 .dialogActions {
   justify-content: flex-end;
@@ -147,20 +248,13 @@
 }
 
 .dialogActions button:hover { opacity: 0.85; }
+.dialogActions button:disabled { opacity: 0.65; cursor: wait; }
 .dialogActions .cancel { border-color: var(--border); background: var(--card); color: var(--foreground); }
 .primary { background: var(--primary); color: var(--primary-foreground); }
 .danger { background: var(--destructive); color: white; }
 
 @media (max-width: 600px) {
-  .row {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
-    gap: 5px 8px;
-  }
-
-  .toggle { grid-column: 1; grid-row: 1; }
-  .tag { grid-column: 1; grid-row: 2; justify-self: start; margin-left: 30px; }
-  .rowActions { grid-column: 2; grid-row: 1 / span 2; }
+  .row { gap: 6px 8px; }
   .dialog { padding: 20px; }
 }
 

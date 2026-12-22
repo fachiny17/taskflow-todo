@@ -18,6 +18,10 @@
 }
 
 .icon { color: var(--success); flex-shrink: 0; }
+.errorIcon { color: var(--destructive); }
+.errorToast {
+  border-color: color-mix(in srgb, var(--destructive) 35%, var(--border));
+}
 .message { min-width: 0; overflow-wrap: anywhere; }
 
 .toast button {

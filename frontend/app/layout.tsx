@@ -1,5 +1,8 @@
 import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
+import Script from "next/script";
+import { AuthProvider } from "@/components/auth-provider";
+import { themeInitScript } from "@/lib/theme";
 import "./globals.css";
 
 const geistSans = Geist({
@@ -22,8 +25,17 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="en" className={geistSans.variable + " " + geistMono.variable}>
-      <body>{children}</body>
+    <html
+      lang="en"
+      suppressHydrationWarning
+      className={geistSans.variable + " " + geistMono.variable}
+    >
+      <body>
+        <Script id="taskflow-theme-init" strategy="beforeInteractive">
+          {themeInitScript}
+        </Script>
+        <AuthProvider>{children}</AuthProvider>
+      </body>
     </html>
   );
 }

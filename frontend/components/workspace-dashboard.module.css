@@ -1,9 +1,29 @@
 .shell {
+  position: relative;
   min-height: 100vh;
   display: grid;
   grid-template-columns: 258px minmax(0, 1fr);
   background: var(--background);
   color: var(--foreground);
+}
+
+.skipLink {
+  position: fixed;
+  left: 14px;
+  top: -80px;
+  z-index: 20;
+  padding: 10px 14px;
+  border-radius: 10px;
+  background: var(--primary);
+  color: var(--primary-foreground);
+  font-size: 0.85rem;
+  font-weight: 650;
+  text-decoration: none;
+  transition: top 150ms ease;
+}
+
+.skipLink:focus {
+  top: 14px;
 }
 
 .sidebar {
@@ -146,6 +166,83 @@
 .workspaceCard div span {
   color: var(--muted-foreground);
   font-size: 0.75rem;
+}
+
+.accountCard {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: auto;
+  padding: 11px 9px;
+  border: 1px solid var(--border);
+  border-radius: 13px;
+  background: var(--background);
+}
+
+.accountAvatar {
+  width: 36px;
+  height: 36px;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  border-radius: 11px;
+  background: var(--secondary);
+  color: var(--secondary-foreground);
+  font-size: 0.85rem;
+  font-weight: 750;
+}
+
+.accountInfo {
+  flex: 1;
+  min-width: 0;
+}
+
+.accountInfo strong,
+.accountInfo span {
+  display: block;
+}
+
+.accountInfo strong {
+  overflow: hidden;
+  color: var(--foreground);
+  font-size: 0.78rem;
+  font-weight: 660;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.accountInfo span {
+  color: var(--muted-foreground);
+  font-size: 0.68rem;
+}
+
+.logoutButton {
+  width: 34px;
+  height: 34px;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--muted-foreground);
+  cursor: pointer;
+}
+
+.logoutButton:hover {
+  background: var(--muted);
+  color: var(--destructive);
+}
+
+.logoutButton:disabled {
+  cursor: wait;
+  opacity: 0.55;
+}
+
+.topbarActions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
 }
 
 .mainArea {
@@ -585,6 +682,112 @@
 .detailActions { margin: -8px 0 18px; }
 .emptyState p { margin: 0 0 12px; }
 
+.taskToolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin: -3px 0 14px;
+}
+
+.filters {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 4px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--card);
+}
+
+.filterButton {
+  min-height: 32px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 10px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--muted-foreground);
+  font: inherit;
+  font-size: 0.78rem;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.filterButton:hover {
+  background: var(--muted);
+  color: var(--foreground);
+}
+
+.filterButtonActive {
+  background: var(--secondary);
+  color: var(--secondary-foreground);
+}
+
+.filterButtonActive:hover {
+  background: var(--secondary);
+  color: var(--secondary-foreground);
+}
+
+.filterCount {
+  min-width: 18px;
+  padding: 1px 5px;
+  border-radius: 6px;
+  background: var(--muted);
+  color: var(--muted-foreground);
+  font-size: 0.66rem;
+  text-align: center;
+}
+
+.filterButtonActive .filterCount {
+  background: var(--card);
+  color: var(--secondary-foreground);
+}
+
+.clearCompleted {
+  padding: 6px 4px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--destructive);
+  font: inherit;
+  font-size: 0.78rem;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.clearCompleted:hover { text-decoration: underline; text-underline-offset: 2px; }
+
+.reorderHint {
+  margin: -4px 0 12px;
+  color: var(--muted-foreground);
+  font-size: 0.74rem;
+}
+
+.dragHandle {
+  width: 28px;
+  height: 38px;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--muted-foreground);
+  cursor: grab;
+  touch-action: none;
+}
+
+.dragHandle:hover {
+  background: var(--muted);
+  color: var(--foreground);
+}
+
+.dragHandle:active { cursor: grabbing; }
+
 .navText {
   overflow: hidden;
   text-overflow: ellipsis;
@@ -623,6 +826,56 @@
 }
 
 .nameToggle { display: none; }
+
+.statusPanel {
+  max-width: 570px;
+  margin: 9vh auto 0;
+  padding: 34px;
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  background: var(--card);
+  box-shadow: var(--shadow-card);
+  color: var(--muted-foreground);
+  text-align: center;
+}
+
+.statusPanel h2 {
+  margin: 14px 0 0;
+  color: var(--foreground);
+  font-size: 1.35rem;
+  font-weight: 720;
+  line-height: 1.25;
+  letter-spacing: -0.045em;
+}
+
+.statusPanel p {
+  margin: 8px 0 0;
+  font-size: 0.9rem;
+  line-height: 1.55;
+}
+
+.spinnerIcon {
+  color: var(--primary);
+  animation: spin 800ms linear infinite;
+}
+
+.statusErrorIcon { color: var(--destructive); }
+
+.statusActions {
+  display: flex;
+  justify-content: center;
+  gap: 9px;
+  margin-top: 20px;
+}
+
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+
+@media (max-width: 760px) {
+  .accountCard { margin-top: 16px; }
+  .topbarActions { gap: 6px; }
+}
 
 @media (max-width: 540px) {
   .heading .collapsedName {

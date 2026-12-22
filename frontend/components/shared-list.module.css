@@ -1,0 +1,200 @@
+.page {
+  min-height: 100dvh;
+  background:
+    radial-gradient(circle at 15% 0%, color-mix(in srgb, var(--primary) 11%, transparent), transparent 32rem),
+    var(--background);
+  color: var(--foreground);
+}
+
+.topbar {
+  max-width: 1080px;
+  margin: 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 22px clamp(20px, 4vw, 40px);
+}
+
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--foreground);
+  font-size: 1.5rem;
+  font-weight: 750;
+  letter-spacing: -0.07em;
+  text-decoration: none;
+}
+
+.brandMark { color: var(--primary); }
+
+.topActions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.loginLink {
+  min-height: 38px;
+  display: inline-flex;
+  align-items: center;
+  padding: 8px 12px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--card);
+  color: var(--foreground);
+  font-size: 0.82rem;
+  font-weight: 650;
+  text-decoration: none;
+}
+
+.loginLink:hover { background: var(--muted); }
+
+.main {
+  max-width: 880px;
+  margin: 0 auto;
+  padding: clamp(26px, 5vw, 64px) 20px 52px;
+}
+
+.card {
+  padding: clamp(22px, 4vw, 38px);
+  border: 1px solid var(--border);
+  border-radius: 22px;
+  background: var(--card);
+  box-shadow: var(--shadow-card);
+}
+
+.cardHeader {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.eyebrow {
+  margin: 0 0 9px;
+  color: var(--primary);
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.13em;
+  text-transform: uppercase;
+}
+
+.card h1 {
+  margin: 0;
+  font-size: clamp(2rem, 5vw, 3rem);
+  font-weight: 740;
+  line-height: 1.08;
+  letter-spacing: -0.06em;
+  overflow-wrap: anywhere;
+}
+
+.description {
+  margin: 9px 0 0;
+  color: var(--muted-foreground);
+  font-size: 0.9rem;
+}
+
+.readOnlyBadge {
+  flex-shrink: 0;
+  padding: 5px 9px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  color: var(--muted-foreground);
+  font-size: 0.7rem;
+  font-weight: 650;
+}
+
+.progressTrack {
+  height: 7px;
+  margin-top: 24px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--muted);
+}
+
+.progressTrack span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--primary);
+}
+
+.tasks {
+  margin: 24px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.task {
+  min-height: 55px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 0;
+}
+
+.task + .task { border-top: 1px solid var(--border); }
+
+.toggle {
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 0.9rem;
+  font-weight: 580;
+}
+
+.toggle input {
+  width: 19px;
+  height: 19px;
+  flex-shrink: 0;
+  accent-color: var(--primary);
+}
+
+.toggle span { overflow-wrap: anywhere; }
+.complete span { color: var(--muted-foreground); text-decoration: line-through; }
+
+.dueDate {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  flex-shrink: 0;
+  padding: 3px 7px;
+  border-radius: 999px;
+  background: var(--muted);
+  color: var(--muted-foreground);
+  font-size: 0.7rem;
+  font-weight: 650;
+  white-space: nowrap;
+}
+
+.overdue {
+  color: var(--destructive);
+  background: color-mix(in srgb, var(--destructive) 11%, transparent);
+}
+
+.empty {
+  margin: 22px 0 0;
+  color: var(--muted-foreground);
+  font-size: 0.9rem;
+}
+
+.footer {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  margin: 20px 0 0;
+  color: var(--muted-foreground);
+  font-size: 0.76rem;
+  text-align: center;
+}
+
+@media (max-width: 540px) {
+  .cardHeader { flex-direction: column; }
+  .task { align-items: flex-start; flex-direction: column; gap: 6px; }
+  .dueDate { margin-left: 29px; }
+}

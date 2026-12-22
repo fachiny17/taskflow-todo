@@ -1,0 +1,22 @@
+.button {
+  width: 38px;
+  height: 38px;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--card);
+  color: var(--foreground);
+  cursor: pointer;
+  transition: background-color 150ms ease, border-color 150ms ease;
+}
+
+.button:hover {
+  background: var(--muted);
+  border-color: var(--ring);
+}
+
+.sun { display: none; }
+:global(.dark) .sun { display: block; }
+:global(.dark) .moon { display: none; }
