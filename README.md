@@ -21,11 +21,6 @@ A simple to-do list web app where people create their own lists, add tasks and t
 | Hosting | Vercel |
 | Code | GitHub |
 
-## Team
-- Favour - Team lead and back end
-- Joshua - Front end
-- Florence - Documentation
-- Nestor - Documentation
 
 ## Known issues
 - None at the moment
@@ -92,7 +87,6 @@ Run the SQL for the `lists` and `items` tables in the Supabase SQL editor. (Past
 | View or add items | `GET`, `POST /lists/{id}/items` |
 | Edit, tick or delete an item | `PATCH`, `DELETE /items/{id}` |
 
-All endpoints need a logged-in user. Full docs: https://taskflow-todo-api.vercel.app/docs
 
 ## Contributing
 1. Clone the repository.
