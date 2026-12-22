@@ -40,9 +40,11 @@ import {
   X,
   type LucideIcon,
 } from "lucide-react";
+import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { useAuth } from "@/components/auth-provider";
 import { FeedbackToast, type FeedbackNotice } from "@/components/feedback-toast";
-import { TaskflowMark } from "@/components/taskflow-mark";
+import { ConfirmDialog } from "@/components/confirm-dialog";
 import { ListDialog } from "@/components/list-dialog";
 import { ShareDialog } from "@/components/share-dialog";
 import { TaskDialog } from "@/components/task-dialog";
@@ -316,8 +318,17 @@ function ListDetails({
 }) {
   const [filter, setFilter] = useState<TaskFilter>("all");
   const [showClearDialog, setShowClearDialog] = useState(false);
-  const { outstanding, total } = getListProgress(list);
   const [nameExpanded, setNameExpanded] = useState(false);
+  const { outstanding, total } = getListProgress(list);
+  const completed = Math.max(0, total - outstanding);
+  const visibleItems = filterTasks(list.items, filter);
+  const emptyMessage =
+    filter === "open"
+      ? "No open tasks — everything is complete."
+      : filter === "done"
+        ? "No completed tasks yet."
+        : "This list has no tasks yet.";
+
   return (
     <>
       <a className={styles.backLink} href="#overview">
@@ -325,7 +336,12 @@ function ListDetails({
       </a>
       <div className={styles.heading}>
         <p className={styles.eyebrow}>Task list</p>
-        <h1 id="list-detail-title" className={list.name.length > 35 && !nameExpanded ? styles.collapsedName : undefined}>{list.name}</h1>
+        <h1
+          id="list-detail-title"
+          className={list.name.length > 35 && !nameExpanded ? styles.collapsedName : undefined}
+        >
+          {list.name}
+        </h1>
         {list.name.length > 35 && (
           <button
             className={styles.nameToggle}
@@ -492,7 +508,10 @@ type ListDialogState =
   | { mode: "create" }
   | { mode: "rename" | "delete"; listId: string };
 
-type Notice = { message: string; tone: "success" | "error" };
+type NotifyOptions = {
+  tone?: "success" | "error";
+  action?: FeedbackNotice["action"];
+};
 
 export function WorkspaceDashboard() {
   const { session, signOut } = useAuth();
@@ -505,13 +524,11 @@ export function WorkspaceDashboard() {
   const [menuOpen, setMenuOpen] = useState(false);
   const [dialog, setDialog] = useState<ListDialogState | null>(null);
   const [taskDialog, setTaskDialog] = useState<TaskDialogState | null>(null);
+  const [shareListId, setShareListId] = useState<string | null>(null);
   const [notice, setNotice] = useState<FeedbackNotice | null>(null);
   const nextNoticeId = useRef(1);
   const dismissNotice = useCallback(() => setNotice(null), []);
-
-  function notify(message: string, action?: FeedbackNotice["action"]) {
-    setNotice({ id: nextNoticeId.current++, message, action });
-  }
+  const [signingOut, setSigningOut] = useState(false);
   const menuButton = useRef<HTMLButtonElement>(null);
   const pendingToggles = useRef(new Set<string>());
 
@@ -526,9 +543,14 @@ export function WorkspaceDashboard() {
   const shareList = shareListId ? lists.find((list) => list.id === shareListId) : undefined;
   const accountEmail = session?.user.email ?? "Your account";
 
-  const notify = useCallback((message: string, tone: Notice["tone"] = "success") => {
-    setNotice({ message, tone });
-  }, []);
+  function notify(message: string, options?: NotifyOptions) {
+    setNotice({
+      id: nextNoticeId.current++,
+      message,
+      tone: options?.tone,
+      action: options?.action,
+    });
+  }
 
   useEffect(() => {
     const currentSession = session;
@@ -589,12 +611,7 @@ export function WorkspaceDashboard() {
 
   const taskActions: TaskActions = {
     onToggle(listId, taskId) {
-      const task = lists.find((list) => list.id === listId)?.items.find((item) => item.id === taskId);
-      if (!task) return;
-      updateTaskItems(listId, (items) => items.map((item) =>
-        item.id === taskId ? { ...item, done: !item.done } : item
-      ));
-      notify(task.done ? "Task marked outstanding." : "Task marked complete.");
+      void toggleTask(listId, taskId);
     },
     onEdit(listId, taskId) {
       setTaskDialog({ mode: "edit", listId, taskId });
@@ -626,7 +643,7 @@ export function WorkspaceDashboard() {
         item.id === taskId ? { ...item, done: task.done } : item
       ));
       if (!(error instanceof ApiError && error.status === 401)) {
-        notify(errorMessage(error), "error");
+        notify(errorMessage(error), { tone: "error" });
       }
     } finally {
       pendingToggles.current.delete(taskId);
@@ -636,8 +653,10 @@ export function WorkspaceDashboard() {
   async function saveTask(text: string, dueDate: string | null) {
     if (!taskDialog || taskDialog.mode === "delete") return;
     if (taskDialog.mode === "create") {
-      const task: WorkspaceTask = { id: "task-" + nextTaskId.current++, text, done: false };
-      updateTaskItems(taskDialog.listId, (items) => [...items, task]);
+      const created = await withToken((token) =>
+        api.createItem(token, taskDialog.listId, text, dueDate)
+      );
+      updateTaskItems(taskDialog.listId, (items) => [...items, mapTask(created)]);
       notify("Task added.");
     } else {
       const taskId = taskDialog.taskId;
@@ -652,25 +671,71 @@ export function WorkspaceDashboard() {
     setTaskDialog(null);
   }
 
+  async function restoreTask(listId: string, task: WorkspaceTask) {
+    try {
+      let created = await withToken((token) =>
+        api.createItem(token, listId, task.text, task.dueDate)
+      );
+      if (task.done) {
+        created = await withToken((token) => api.updateItem(token, created.id, { done: true }));
+      }
+      updateTaskItems(listId, (items) => [...items, mapTask(created)]);
+      notify("Task restored.");
+    } catch (error) {
+      if (!(error instanceof ApiError && error.status === 401)) {
+        notify(errorMessage(error), { tone: "error" });
+      }
+    }
+  }
+
+  async function restoreList(deleted: WorkspaceList) {
+    let createdListId: string | null = null;
+    try {
+      const list = await withToken((token) => api.createList(token, deleted.name));
+      createdListId = list.id;
+      for (const item of deleted.items) {
+        const createdItem = await withToken((token) =>
+          api.createItem(token, list.id, item.text, item.dueDate)
+        );
+        if (item.done) {
+          await withToken((token) => api.updateItem(token, createdItem.id, { done: true }));
+        }
+      }
+      const items = await withToken((token) => api.getItems(token, list.id));
+      setLists((current) => {
+        if (current.some((existing) => existing.id === list.id)) return current;
+        return [...current, toWorkspaceList(list, items)];
+      });
+      notify("List restored.");
+    } catch (error) {
+      if (createdListId) {
+        try {
+          await withToken((token) => api.deleteList(token, createdListId as string));
+        } catch {
+          // The API may already have removed the half-restored list.
+        }
+      }
+      if (!(error instanceof ApiError && error.status === 401)) {
+        notify(errorMessage(error), { tone: "error" });
+      }
+    }
+  }
+
   async function deleteTask() {
     if (!taskDialog || taskDialog.mode !== "delete") return;
     const { listId, taskId } = taskDialog;
-    const items = lists.find((list) => list.id === listId)?.items;
-    const index = items?.findIndex((item) => item.id === taskId) ?? -1;
-    const task = items?.[index];
+    const task = lists.find((list) => list.id === listId)?.items.find((item) => item.id === taskId);
     if (!task) return;
-    updateTaskItems(listId, (current) => current.filter((item) => item.id !== taskId));
+    await withToken((token) => api.deleteItem(token, taskId));
+    updateTaskItems(listId, (items) => items.filter((item) => item.id !== taskId));
     setTaskDialog(null);
     notify("Task deleted.", {
-      label: "Undo",
-      run() {
-        updateTaskItems(listId, (current) => {
-          if (current.some((item) => item.id === taskId)) return current;
-          const restored = [...current];
-          restored.splice(Math.min(index, restored.length), 0, task);
-          return restored;
-        });
-        notify("Task restored.");
+      action: {
+        label: "Undo",
+        run() {
+          setNotice(null);
+          void restoreTask(listId, task);
+        },
       },
     });
   }
@@ -681,12 +746,15 @@ export function WorkspaceDashboard() {
       const created = await withToken((token) => api.createList(token, name));
       const list = toWorkspaceList(created, []);
       setLists((current) => [...current, list]);
-      setSelectedId(id);
-      window.location.hash = listHref(id);
+      setSelectedId(list.id);
+      window.location.hash = listHref(list.id);
       notify("List created.");
     } else {
-      const id = dialog.listId;
-      setLists((current) => current.map((list) => list.id === id ? { ...list, name } : list));
+      const listId = dialog.listId;
+      const updated = await withToken((token) => api.renameList(token, listId, name));
+      setLists((current) => current.map((list) =>
+        list.id === listId ? { ...list, name: updated.name } : list
+      ));
       notify("List renamed.");
     }
     setDialog(null);
@@ -694,28 +762,104 @@ export function WorkspaceDashboard() {
 
   async function deleteList() {
     if (!dialog || dialog.mode !== "delete") return;
-    const id = dialog.listId;
-    const index = lists.findIndex((list) => list.id === id);
-    const deleted = lists[index];
+    const listId = dialog.listId;
+    const deleted = lists.find((list) => list.id === listId);
     if (!deleted) return;
-    setLists((current) => current.filter((list) => list.id !== id));
-    if (selectedId === id) {
+    await withToken((token) => api.deleteList(token, listId));
+    setLists((current) => current.filter((list) => list.id !== listId));
+    if (selectedId === listId) {
       setSelectedId(null);
       window.location.hash = "overview";
     }
     setDialog(null);
     notify("List deleted.", {
-      label: "Undo",
-      run() {
-        setLists((current) => {
-          if (current.some((list) => list.id === id)) return current;
-          const restored = [...current];
-          restored.splice(Math.min(index, restored.length), 0, deleted);
-          return restored;
-        });
-        notify("List restored.");
+      action: {
+        label: "Undo",
+        run() {
+          setNotice(null);
+          void restoreList(deleted);
+        },
       },
     });
+  }
+
+  async function handleSignOut() {
+    if (signingOut) return;
+    setSigningOut(true);
+    try {
+      await signOut();
+      router.replace("/login");
+    } catch (error) {
+      notify(errorMessage(error), { tone: "error" });
+      setSigningOut(false);
+    }
+  }
+
+  async function reorderTasks(listId: string, orderedIds: string[]) {
+    const list = lists.find((item) => item.id === listId);
+    if (!list) return;
+    const previousItems = list.items;
+    if (orderedIds.length !== previousItems.length) return;
+    const byId = new Map(previousItems.map((item) => [item.id, item]));
+    const next = orderedIds
+      .map((id) => byId.get(id))
+      .filter((item): item is WorkspaceTask => Boolean(item));
+    if (next.length !== previousItems.length) return;
+
+    updateTaskItems(listId, () => next.map((task, index) => ({ ...task, position: index })));
+    try {
+      const saved = await withToken((token) => api.reorderItems(token, listId, orderedIds));
+      updateTaskItems(listId, () => saved.map(mapTask));
+    } catch (error) {
+      updateTaskItems(listId, () => previousItems);
+      if (!(error instanceof ApiError && error.status === 401)) {
+        notify(errorMessage(error), { tone: "error" });
+      }
+    }
+  }
+
+  async function clearCompleted(listId: string) {
+    const list = lists.find((item) => item.id === listId);
+    const completed = list?.items.filter((item) => item.done) ?? [];
+    if (!completed.length) return;
+
+    const deleted = new Set<string>();
+    try {
+      for (const task of completed) {
+        await withToken((token) => api.deleteItem(token, task.id));
+        deleted.add(task.id);
+      }
+    } catch (error) {
+      if (deleted.size) {
+        updateTaskItems(listId, (items) => items.filter((item) => !deleted.has(item.id)));
+      }
+      throw error;
+    }
+
+    updateTaskItems(listId, (items) => items.filter((item) => !deleted.has(item.id)));
+    notify("Cleared " + deleted.size + " completed task" + (deleted.size === 1 ? "." : "s."));
+  }
+
+  async function createShare(listId: string) {
+    const result = await withToken((token) => api.shareList(token, listId));
+    setLists((current) => current.map((list) =>
+      list.id === listId ? { ...list, shareToken: result.share_token } : list
+    ));
+    return result.share_token;
+  }
+
+  async function revokeShare(listId: string) {
+    await withToken((token) => api.unshareList(token, listId));
+    setLists((current) => current.map((list) =>
+      list.id === listId ? { ...list, shareToken: null } : list
+    ));
+    notify("Sharing stopped.");
+  }
+
+  function retryLoad() {
+    setStatus("loading");
+    setLoadError("");
+    setReloadKey((key) => key + 1);
   }
 
   useEffect(() => {
@@ -877,6 +1021,16 @@ export function WorkspaceDashboard() {
           onClose={() => setTaskDialog(null)}
           onSave={saveTask}
           onDelete={deleteTask}
+        />
+      )}
+      {shareList && (
+        <ShareDialog
+          key={shareList.id}
+          listName={shareList.name}
+          initialToken={shareList.shareToken}
+          onClose={() => setShareListId(null)}
+          onCreate={() => createShare(shareList.id)}
+          onRevoke={() => revokeShare(shareList.id)}
         />
       )}
       {notice && <FeedbackToast key={notice.id} notice={notice} onDismiss={dismissNotice} />}

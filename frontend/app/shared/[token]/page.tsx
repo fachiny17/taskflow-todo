@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import { ScreenState } from "@/components/screen-state";
 import { SharedListView } from "@/components/shared-list-view";
-import { api, ApiError } from "@/lib/api";
+import { api, ApiError, type ApiSharedList } from "@/lib/api";
 
 export const metadata: Metadata = {
   title: "Shared list · Taskflow",
@@ -31,13 +31,16 @@ export default function SharedListPage({ params }: SharedPageProps) {
 
 async function SharedListContent({ params }: SharedPageProps) {
   const { token } = await params;
+  let list: ApiSharedList | null = null;
+  let unavailable = false;
 
   try {
-    const list = await api.getSharedList(token);
-    return <SharedListView list={list} />;
+    list = await api.getSharedList(token);
   } catch (error) {
-    const unavailable =
-      error instanceof ApiError && (error.status === 404 || error.status === 422);
+    unavailable = error instanceof ApiError && (error.status === 404 || error.status === 422);
+  }
+
+  if (!list) {
     return (
       <ScreenState
         title={unavailable ? "This shared link is unavailable" : "Could not load the shared list"}
@@ -50,4 +53,6 @@ async function SharedListContent({ params }: SharedPageProps) {
       />
     );
   }
+
+  return <SharedListView list={list} />;
 }
